@@ -1,0 +1,71 @@
+test_mobile_layout
+  ok   Mobile: no horizontal overflow at 390px
+test_arcade
+  ok   Arcade: lists all 12 mini games  [14]
+  ok   Arcade: result saved as best stars  [老細嘅咖啡　★★★]
+  ok   Arcade: difficulty toggles (stars are per difficulty)
+  ok   Arcade: back to title
+test_controls
+  ok   Retry button restarts the mini game
+  ok   Quit button ends the mini game as a loss
+  ok   Menu: restart today returns to 07:00 of the same day  [{"day": 1, "t": 1860}]
+  ok   Menu: leave returns to the title screen with Continue
+test_alarm
+  ok   Alarm: tapping OFF without holding does nothing
+  ok   Alarm: find clock + hold OFF wakes on time  [{"success": true, "wakeDelay": 0, "snoozes": 0, "how": "off", "title": "準時起身！", "text": "07:00 起身，時間充裕。"}]
+  ok   Alarm: one snooze costs +10 min  [{"success": false, "wakeDelay": 10, "snoozes": 1, "how": "off", "title": "撳錯貪睡……", "text": "遲咗 10 分鐘起身。"}]
+  ok   Alarm: timeout oversleeps (+15)
+test_quickmath
+  ok   Quick Math: correct answers → high performance  [{"success": true, "perf": 1, "correct": 30, "wrong": 0, "maxCombo": 30, "title": "效率爆燈！", "text": "答啱 30 題，錯 0 題，最高 Combo ×30。"}]
+  ok   Quick Math: wrong answers → low performance  [{"success": false, "perf": 0, "correct": 0, "wrong": 3, "maxCombo": 0, "title": "做得好慢……", "text": "答啱 0 題，錯 3 題，最高 Combo ×0。"}]
+test_emails
+  ok   Email sort: sorting correctly → high performance  [{"success": true, "perf": 1, "correct": 47, "wrong": 0, "title": "Inbox Zero！", "text": "分啱 47 封，錯 0 封。"}]
+  ok   Email sort: sorting wrongly → fail  [{"success": false, "perf": 0, "correct": 0, "wrong": 32, "title": "越清越多……", "text": "分啱 0 封，錯 32 封（有啲中獎 email 你仲想覆？）。"}]
+test_stamp
+  ok   Stamp: stamping only approvals in the frame → success  [{"success": true, "perf": 0.75, "good": 6, "bad": 0, "missed": 3, "title": "批得七七八八", "text": "批咗 6 張，蓋錯 0 張，漏咗 3 張。"}]
+  ok   Stamp: stamping the wrong documents → fail  [{"success": false, "perf": 0, "good": 0, "bad": 1, "missed": 6, "title": "一枱都係墨……", "text": "批咗 0 張，蓋錯 1 張，漏咗 6 張。"}]
+test_coffee
+  ok   Coffee: remembering the order → success  [{"success": true, "perf": 1, "correct": 17, "wrong": 0, "perfect": 4, "title": "咖啡大師！", "text": "沖咗 4 杯，完美 4 杯。"}]
+  ok   Coffee: getting the order wrong → fail  [{"success": false, "perf": 0, "correct": 0, "wrong": 17, "perfect": 0, "title": "盆栽飲咗好多咖啡", "text": "沖咗 4 杯，完美 0 杯。"}]
+test_meeting
+  ok   Meeting: pinch when unseen, nod when watched, answer quiz → success  [{"success": true, "perf": 1, "nods": 6, "misses": 1, "quizOk": 2, "asleep": false, "title": "模範與會者！", "text": "點頭 6 次，冇反應 1 次，問答答啱 2 題。"}]
+  ok   Meeting: doing nothing → fall asleep  [{"success": false, "perf": 0, "nods": 0, "misses": 2, "quizOk": 0, "asleep": true, "title": "瞓著咗！仲扯鼻鼾……", "text": "成個會議室都聽到你扯鼻鼾。"}]
+test_finalfile
+  ok   Final file: picking the exact file → success  [{"success": true, "perf": 1, "found": 80, "wrong": 0, "title": "檔案偵探！", "text": "搵到 80 個，拎錯 0 個。"}]
+  ok   Final file: picking look-alikes → fail  [{"success": false, "perf": 0, "found": 0, "wrong": 5, "title": "黃經理收到 v2 嘅舊版……", "text": "搵到 0 個，拎錯 5 個。"}]
+test_seat
+  ok   Seat grab: tapping free seats → success  [{"success": true, "perf": 1, "got": 8, "bad": 0, "lost": 0, "title": "全隊有位坐！", "text": "搶到 8 個位，撳錯 0 次，俾人搶咗 0 個。"}]
+  ok   Seat grab: tapping tissue-reserved / boss tables → fail  [{"success": false, "perf": 0, "got": 0, "bad": 3, "lost": 6, "title": "冇位，要買外賣……", "text": "搶到 0 個位，撳錯 3 次，俾人搶咗 6 個。"}]
+test_lookbusy
+  ok   Look Busy: switch to Excel + type + honest answer passes  [{"outcome": "success", "trust": 2, "extra": 0, "line": "「OK，有進度就好。」", "deadlineEarlier": false, "success": true, "appearance": "working", "choice": "honest", "title": "過關！", "text": "黃經理：「OK，有進度就好。」"}]
+  ok   Look Busy: caught on the cat video + bluff fails  [{"outcome": "fail", "trust": -8, "extra": 1.5, "line": "「就快搞掂？咁好！咁你得閒啦，呢兩份都交畀你。」", "deadlineEarlier": false, "success": false, "appearance": "caught", "choice": "bluff", "title": "俾佢捉到！", "text": "黃經理：「就快搞掂？咁好！咁你得閒啦，呢兩份都交畀你。」"}]
+  ok   Look Busy: genuinely working is recognised
+test_escape
+  ok   Escape: punch out after 18:00, reach lift = ESCAPED  [{"success": true, "escaped": true, "title": "ESCAPED! — 18:00 — ON TIME!", "text": "「喂——！你等陣先！我有份 Report……」（lift 門關咗）"}]
+  ok   Escape: standing in front of the boss gets you caught  [{"success": false, "escaped": false, "reason": "seen", "title": "俾黃經理捉到！", "text": "「喂！你過嚟一陣先！」"}]
+test_mosquito
+  ok   Mosquito: swatting landed mosquitoes survives 30 s  [{"success": true, "bitten": false, "kills": 22, "strikes": 0, "title": "一夜好瞓！", "text": "拍死咗 22 隻蚊，瞓眠質素保住。"}]
+  ok   Mosquito: doing nothing gets you bitten
+  ok   Mosquito: slapping your own face 3 times wakes you (fail)  [打醒咗自己……]
+test_bus
+  ok   Bus: dodging pedestrians catches the bus  [{"success": true, "hits": 2, "title": "07:44 趕上巴士！", "text": "撞咗 2 個人（+2 分鐘），但總算上到車。"}]
+  ok   Bus: result shows the morning clock  [07:44 趕上巴士！]
+  ok   Bus: bumping into everyone misses the bus  [{"success": false, "hits": 9, "title": "07:45 巴士開走咗……", "text": "撞咗 9 個人（+9 分鐘）。要等下一班，或者截的士。"}]
+  ok   Bus: each bump shown as +1 minute  [撞咗 9 個人（+9 分鐘）。要等下一班，或者截的士。]
+test_full_good
+  ok   Good run: reaches Day 3 escape prep
+  ok   Good run: no lateness, no warnings  [{"otMinutes": 180, "lateDays": 0, "onTimeLeaves": 0, "escapes": 0, "caught": 0, "tasksOnTime": 7, "tasksLate": 0}]
+  ok   Good run: Day 1 report finished before 09:00 Day 2
+  ok   Good run: May's OT tip shortened the report
+test_full_slacker
+  ok   Slacker: late arrival computed from alarm + missed bus (Day 2 arrives 09:40)  [40]
+  ok   Slacker: unfinished 09:00 report → warning
+  ok   Slacker: bitten night → poor sleep next morning  [70]
+  ok   Slacker: 3 warnings → fired (game over)  [warnings=3 over=fired]
+test_caught_escape
+  ok   Caught at 17:55: escape recorded as caught
+  ok   Caught but work done + insist: left around 18:05
+  ok   Negotiated presentation deadline to Day 3 12:00
+  ok   No JavaScript errors
+
+51/51 checks passed

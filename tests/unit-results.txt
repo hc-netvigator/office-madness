@@ -1,0 +1,39 @@
+Clock & deadlines
+  ok   fmt formats absolute minutes
+  ok   "before 09:00" is strict: done at 09:00 is late
+Sleep
+  ok   8 hours, no bite = 100
+  ok   bite costs 30 points
+  ok   5 hours sleep is "poor"
+  ok   worse sleep → more blur, monotonic
+  ok   blur never exceeds 8px (still playable)
+Commute & lateness
+  ok   clean morning arrives 08:45 (15 min buffer)
+  ok   one snooze alone does not make you late
+  ok   missed bus alone = 5 min late (minor tier)
+  ok   taxi after missed bus recovers time
+  ok   31+ min late gives a warning
+  ok   lateness tiers are proportional
+Work
+  ok   efficiency range 0.5–1.5 when played
+  ok   low energy reduces efficiency
+  ok   finishing early returns unused time
+  ok   3h report at 100% needs exactly 3h
+Bus generator: never an impassable wall
+  ok   10,000 random rows + band enforcement keep a free lane
+Look Busy rules
+  ok   genuine worker never gets punished
+  ok   bluffing with low progress backfires (earlier deadline)
+  ok   caught slacking + bluff is the worst option
+Office Escape simulation
+  ok   map is rectangular and has S and E
+  ok   a path exists from desk to lift
+  ok   every patrol waypoint is reachable
+  ok   standing still at the desk until the end = caught or late, never escaped
+  ok   walls block sight (boss in office cannot see the desk)
+  ok   the lift does nothing without punching out
+  ok   reaching the lift before 18:00 does not count
+       bot result: {"escaped":true}
+  ok   a cautious bot can win the escape (winnability)
+
+29 passed, 0 failed
