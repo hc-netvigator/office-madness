@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>放工大作戰 Office Madness</title>
+<meta name="claude:search" content="A playable mobile-first browser game prototype: a Hong Kong office survival comedy in Cantonese. Over three in-game workdays you swat mosquitoes at night, find your alarm through blurry eyes, dodge commuters to catch the bus, race through spreadsheet arithmetic, fake looking busy when the boss walks by, and sneak past your manager at 17:55 to leave on time. Life-sim with mini games, like a workplace-satire WarioWare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="time"><span id="hud-day">Day 1</span><b id="hud-clock">07:00</b></div>
+    <div class="stats">
+      <span>錢 <b id="hud-money">$1000</b></span>
+      <span>信任 <b id="hud-trust">50</b></span>
+      <span>警告 <b id="hud-warn" data-n="0">—</b></span>
+    </div>
+    <div class="btns">
+      <button class="hbtn" id="hud-tasks" type="button">待辦 0</button>
+      <button class="hbtn" id="hud-menu" type="button">選單</button>
+      <button class="hbtn" id="mute" type="button" aria-pressed="false">靜音</button>
+    </div>
+    <div id="hud-energy" data-low=""><span>精神</span><div class="bar"><i style="width:90%"></i></div><b>90</b></div>
+  </header>
+  <div id="stage"><div id="scene"></div><span id="caption"></span><div id="bust"></div></div>
+  <main id="dlg" aria-live="polite"><div class="line narr"><p>載入中……</p></div></main>
+  <div id="toasts"></div>
+  <div id="taskpanel" hidden></div>
+  <div id="overlay" hidden></div>
+  <div id="menu" hidden></div>
+</div>
+<script>
+//__JS__
+</script>
+</body>
+</html>
