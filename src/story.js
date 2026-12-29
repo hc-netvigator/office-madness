@@ -7,11 +7,16 @@
     prologue: [
       ['sys', '你終於搵到份工：「宏圖偉業（亞洲）有限公司」Junior Analyst。'],
       ['sys', '聽朝第一日返工。目標好簡單：做好份工，準時 18:00 放工。'],
+      ['hr', '月薪 $15,400。Day 4 同 Day 7 評核，準時交嘢、準時返工、信任同人緣都有分。撳右上角「職涯」睇詳情。'],
       ['me', '應該……唔會太難掛？'],
       ['sys', '23:30，你熄燈瞓覺。黑暗中傳嚟一陣「嗡——」'],
     ],
 
     tasks: {
+      audit:{id:'audit',name:'退款差異表',hours:4,kind:'report',penalty:{trust:-6}},
+      trace:{id:'trace',name:'取消單時間線',hours:4.5,kind:'email',penalty:{trust:-8,warning:1}},
+      repair:{id:'repair',name:'重複過數修正方案',hours:4.5,kind:'report',penalty:{trust:-6}},
+      pitch:{id:'pitch',name:'客戶書面解釋',hours:4,kind:'deck',penalty:{trust:-8,warning:1}},
       exp: { id: 'exp', name: '上月開支表', hours: 3.5, kind: 'report', penalty: { trust: -5 } },
       report: { id: 'report', name: '季度報告', hours: 3, kind: 'report', penalty: { trust: -10, warning: 1 } },
       email: { id: 'email', name: '客戶 email 數據', hours: 3, kind: 'email', penalty: { trust: -5 } },
@@ -22,7 +27,15 @@
       late: { id: 'late', name: '「5 分鐘」小改動', hours: 2, kind: 'report', penalty: { trust: -6 } },
     },
 
+    d4:{hr:'【糧單】每天按月薪 ÷ 22 出糧。升職另派一筆相等於月薪差額嘅獎金。'},
+    d5:{hr:'【環保通告】即日起取消紙本申請。請列印附件，簽署確認已收悉。'},
+    d6:{hr:'【溫馨提示】請於明天評核前填妥自評。評分欄已由上司代填。'},
+    d7:{hr:'【人事部】七日評核完結。請用五分鐘完成以下四十五條問卷。'},
     dayCards: {
+      4:['第四日','多咗八千蚊','客人收到兩次退款。今日收工前，仲有第一次升職評核。'],
+      5:['第五日','邊個孭鑊','取消單唔見咗。會議紀錄就已經寫好。'],
+      6:['第六日','貨倉奇兵','證據喺地下三樓。貨𨋢四點停。'],
+      7:['第七日','你未熄咪','客人四點上線。六點，人事部公布最後評級。'],
       1: ['第一日', '受害者', '新人入職。一切都好正常……暫時。'],
       2: ['第二日', '覺醒', '原來呢間公司，有規律。'],
       3: ['第三日', '反抗', '今日，準時放工。'],

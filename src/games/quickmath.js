@@ -74,7 +74,7 @@
           OM.audio.tone({ freq: 520 + Math.min(st.combo, 8) * 60, type: 'triangle', dur: 0.08, vol: 0.15 });
           btn && btn.classList.add('ok');
           st.lock = 0.15;
-          setTimeout(next, 150);
+          st.advance=true;
         } else {
           st.wrong++; st.combo = 0; OM.audio.bad();
           btn && (btn.classList.add('ko'), (btn.disabled = true));
@@ -94,6 +94,7 @@
       const stop = OM.g.loop((dt) => {
         if (st.over) return;
         st.t += dt; st.lock -= dt;
+        if(st.advance && st.lock<=0){ st.advance=false; next(); }
         const left = Math.max(0, dur - st.t);
         $('#q-time').textContent = Math.ceil(left);
         $('#q-bar').style.width = (left / dur) * 100 + '%';

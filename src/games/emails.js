@@ -62,7 +62,7 @@
         $('#e-score').textContent = `啱 ${st.correct} · 錯 ${st.wrong}`;
         $('#e-left').textContent = `未讀 ${Math.max(1, 99 - st.correct - st.wrong)}`;
         st.lock = 0.18; st.cur = null;
-        setTimeout(() => { if (!st.over) next(); }, 180);
+        st.advance=true;
       }
       st.answer = answer;
       $('#e-del').onclick = () => answer(false);
@@ -73,6 +73,7 @@
       const stop = OM.g.loop((dt) => {
         if (st.over) return;
         st.t += dt; st.lock -= dt;
+        if(st.advance && st.lock<=0){ st.advance=false; next(); }
         const left = Math.max(0, dur - st.t);
         $('#e-time').textContent = Math.ceil(left);
         $('#e-bar').style.width = (left / dur) * 100 + '%';

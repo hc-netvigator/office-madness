@@ -1,0 +1,46 @@
+test_mobile_layout
+  ok   Mobile: no horizontal overflow at 390px
+test_office
+  ok   printer fits
+  ok   printer perfect
+  ok   printer timeout
+  ok   printer quit
+  ok   phone fits
+  ok   phone perfect
+  ok   phone timeout
+  ok   phone quit
+  ok   diary fits
+  ok   diary perfect
+  ok   diary timeout
+  ok   diary quit
+  ok   server fits
+  ok   server perfect
+  ok   server timeout
+  ok   server quit
+test_arcade
+  ok   Arcade: lists all 16 mini games  [18]
+  ok   Arcade: result saved as best stars  [老細嘅咖啡　★★★]
+  ok   Arcade: difficulty toggles (stars are per difficulty)
+  ok   Arcade: back to title
+test_controls
+  ok   Retry button restarts the mini game
+  ok   Quit button ends the mini game as a loss
+  ok   Menu: restart today returns to 07:00 of the same day  [{"day": 1, "t": 1860}]
+  ok   Menu: leave returns to the title screen with Continue
+test_full_good
+  ok   Good run: reaches Day 3 escape prep
+  ok   Good run: no lateness, no warnings  [{"otMinutes": 180, "lateDays": 0, "onTimeLeaves": 0, "escapes": 0, "caught": 0, "tasksOnTime": 7, "tasksLate": 0}]
+  ok   Good run: Day 1 report finished before 09:00 Day 2
+  ok   Good run: May's OT tip shortened the report
+test_full_slacker
+  ok   Slacker: late arrival computed from alarm + missed bus (Day 2 arrives 09:40)  [40]
+  ok   Slacker: unfinished 09:00 report → warning
+  ok   Slacker: bitten night → poor sleep next morning  [70]
+  ok   Slacker: 3 warnings → fired (game over)  [warnings=3 over=fired]
+test_caught_escape
+  ok   Caught at 17:55: escape recorded as caught
+  ok   Caught but work done + insist: left around 18:05
+  ok   Negotiated presentation deadline to Day 3 12:00
+  ok   No JavaScript errors
+
+37/37 checks passed

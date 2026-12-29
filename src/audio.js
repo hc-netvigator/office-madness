@@ -69,6 +69,7 @@
   }
 
   OM.audio = {
+    pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(()=>{}); },
     unlock() { const c = ensure(); if (c && c.state === 'suspended') c.resume().catch(() => {}); },
     toggleMute() { muted = !muted; if (muted) buzzStop(); return muted; },
     get muted() { return muted; },

@@ -293,8 +293,10 @@
         done(r.escaped ? { success: true, escaped: true, title: 'ESCAPED! — 18:00 — ON TIME!', text: '「喂——！你等陣先！我有份 Report……」（lift 門關咗）' }
           : { success: false, escaped: false, reason: r.reason, title: r.reason === 'late' ? '太遲喇……' : '俾黃經理捉到！', text: r.reason === 'late' ? '黃經理收拾好嘢，喺 lift 口撞正你。' : '「喂！你過嚟一陣先！」' });
       }
+      const release = () => { keys.clear(); joy.onpointercancel(); sb.onpointercancel(); };
+      document.addEventListener('officepause',release);
       const stop = OM.g.loop((dt) => { if (over) return; update(dt); if (!over) draw(); });
-      return () => { stop(); view.destroy(); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey); };
+      return () => { stop(); document.removeEventListener('officepause',release); view.destroy(); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey); };
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

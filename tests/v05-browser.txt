@@ -1,0 +1,70 @@
+test_mobile_layout
+  ok   Mobile: no horizontal overflow at 390px
+test_pause_save
+  ok   Arcade pause freezes clock and blocks keyboard
+  ok   Arcade timer resumes
+  ok   Legacy save
+  ok   Leave active game
+  ok   Day 7 HUD
+  ok   Day 7 save
+test_case_games
+  ok   cc fits
+  ok   cc perfect
+  ok   cc timeout
+  ok   cc retry/quit
+  ok   receipts fits
+  ok   receipts perfect
+  ok   receipts timeout
+  ok   receipts retry/quit
+  ok   liftload fits
+  ok   liftload perfect
+  ok   liftload timeout
+  ok   liftload retry/quit
+  ok   mic fits
+  ok   mic perfect
+  ok   mic timeout
+  ok   mic retry/quit
+test_arcade
+  ok   Arcade: lists all 20 mini games  [22]
+  ok   Arcade: result saved as best stars  [老細嘅咖啡　★★★]
+  ok   Arcade: difficulty toggles (stars are per difficulty)
+  ok   Arcade: back to title
+test_controls
+  ok   Retry button restarts the mini game
+  ok   Quit button ends the mini game as a loss
+  ok   Menu: restart today returns to 07:00 of the same day  [{"day": 1, "t": 1860}]
+  ok   Menu: leave returns to the title screen with Continue
+test_full_good
+  ok   Day 7 ending
+  ok   Two promotions  [[95, 97]]
+  ok   Pay rises on Day 5
+  ok   Four case games
+  ok   All four colleagues
+  ok   Good run: reaches Day 3 escape prep
+  ok   Good run: no lateness, no warnings  [{"otMinutes": 180, "lateDays": 0, "onTimeLeaves": 0, "escapes": 0, "caught": 0, "tasksOnTime": 7, "tasksLate": 0}]
+  ok   Good run: Day 1 report finished before 09:00 Day 2
+  ok   Good run: May's OT tip shortened the report
+test_full_slacker
+  ok   Slacker: late arrival computed from alarm + missed bus (Day 2 arrives 09:40)  [40]
+  ok   Slacker: unfinished 09:00 report → warning
+  ok   Slacker: bitten night → poor sleep next morning  [70]
+  ok   Slacker: 3 warnings → fired (game over)  [warnings=3 over=fired]
+test_caught_escape
+  ok   Caught at 17:55: escape recorded as caught
+  ok   Caught but work done + insist: left around 18:05
+  ok   Negotiated presentation deadline to Day 3 12:00
+  ok   No JavaScript errors
+
+48/48 checks passed
+test_alternate
+  ok   Low score keeps Junior rank
+  ok   Case losses recoverable
+  ok   Client spin ending
+test_touch
+  ok   覆晒全公司 mobile touch
+  ok   單據大兜亂 mobile touch
+  ok   貨𨋢超重 mobile touch
+  ok   咪高峰未熄 mobile touch
+  ok   No JavaScript errors
+
+8/8 checks passed

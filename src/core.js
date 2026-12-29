@@ -117,13 +117,22 @@
   const nextOpenTask = (st) => openTasks(st).sort((a, b) => a.due - b.due)[0] || null;
 
   function adjust(st, key, delta) {
-    const lim = { energy: [0, 100], trust: [0, 100], mayRel: [0, 100], keungRel: [0, 100], analysis: [0, 100] }[key];
+    const lim = { energy: [0, 100], trust: [0, 100], mayRel: [0, 100], keungRel: [0, 100], jasonRel: [0, 100], lingRel: [0, 100], analysis: [0, 100] }[key];
     st[key] = lim ? clamp(st[key] + delta, lim[0], lim[1]) : st[key] + delta;
     return st[key];
   }
   const canAfford = (st, price) => st.money >= price;
 
+  // Keep a full cycle plus three previous choices to space out repeats at the boundary.
+  function workOptions(ids, preferred, history, cycleSize) {
+    const excluded = history.slice(-Math.max(3, cycleSize));
+    const available = ids.filter(id => !excluded.includes(id));
+    const matches = available.filter(id => preferred.includes(id));
+    return matches.length ? matches : available;
+  }
+
   OM.core = {
+    workOptions,
     clamp, at, dayOf, minuteOf, fmt, fmtDur, isOnTime,
     sleepScore, sleepLevel, blurFor, morningEnergy,
     arrival, lateness, efficiency, workOn, energyCost,

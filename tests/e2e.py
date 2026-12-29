@@ -1,6 +1,6 @@
 """Browser tests (Playwright, headless Chromium).
    1) every mini game: one real success + one real failure, driven through real input
-   2) full Day 1–3 playthroughs with scripted choices (mini-game results forced)
+   2) full Day 1–7 playthroughs with scripted choices (mini-game results forced)
    Run: python3 tests/e2e.py   (after python3 build.py)"""
 import json, sys, time
 from pathlib import Path
@@ -320,7 +320,7 @@ def test_arcade(page):
     page.evaluate("OM.ui.answer('小遊戲挑戰')")
     page.wait_for_function("OM.ui.pending && OM.ui.pending.prompt.startsWith('小遊戲挑戰')")
     labels = page.evaluate("OM.ui.pending.labels")
-    check("Arcade: lists all 12 mini games", sum(1 for l in labels if '☆' in l or '★' in l) == 12, str(len(labels)))
+    check("Arcade: lists all 20 mini games", sum(1 for l in labels if '☆' in l or '★' in l) == 20, str(len(labels)))
     page.screenshot(path=str(SHOTS / "m3-arcade.png"))
     page.evaluate("OM.test.forced = {coffee: [{success: true, perf: 0.95}]}")
     page.evaluate("OM.ui.answer('老細嘅咖啡')")
@@ -347,7 +347,7 @@ def test_controls(page):
     # menu: restart today goes back to 07:00 of the same day; quit goes to title
     many = lambda r, n=40: [r] * n
     fresh(page)
-    page.evaluate("f => { OM.test.forced = f; }", {g: many({"success": True, "perf": 1, "bitten": False, "wakeDelay": 0, "outcome": "success", "trust": 0, "extra": 0, "escaped": True}) for g in ["mosquito", "alarm", "bus", "quickmath", "emails", "stamp", "coffee", "finalfile", "seat", "meeting", "lookbusy", "escape"]})
+    page.evaluate("f => { OM.test.forced = f; }", {g: many({"success": True, "perf": 1, "bitten": False, "wakeDelay": 0, "outcome": "success", "trust": 0, "extra": 0, "escaped": True}) for g in ["mosquito", "alarm", "bus", "quickmath", "emails", "stamp", "coffee", "finalfile", "printer", "phone", "diary", "server", "seat", "meeting", "lookbusy", "escape"]})
     for _ in range(80):
         p = page.evaluate("OM.ui.pending && {type: OM.ui.pending.type, prompt: OM.ui.pending.prompt || ''}")
         if p and p["type"] == "choose" and "點用呢段時間" in p["prompt"]: break
@@ -367,6 +367,8 @@ def test_controls(page):
 # ---------------- full playthroughs ----------------
 def play(page, forced, strategy, max_steps=3000, shots=None, observe=None):
     fresh(page)
+    for game in ("printer","phone","diary","server","cc","liftload","mic","receipts"):
+        forced[game] = forced["quickmath"].copy()
     page.evaluate("f => { OM.test.forced = f; }", forced)
     seen = []
     for step in range(max_steps):
@@ -375,6 +377,8 @@ def play(page, forced, strategy, max_steps=3000, shots=None, observe=None):
         if p is None:
             time.sleep(0.02); continue
         if observe is not None: observe.append(snap_state(page))
+        if shots is not None and p['type']=='card' and ('升職喇' in p['prompt'] or '七日結局' in p['prompt']):
+            page.screenshot(path=str(SHOTS/('ending.png' if '七日結局' in p['prompt'] else 'review.png')))
         if shots is not None and len(shots) < 8 and p["type"] == "card" and not p["prompt"].startswith("intro"):
             name = SHOTS / f"flow-{len(shots)}.png"; page.screenshot(path=str(name)); shots.append(name)
         if p["type"] == "choose":
@@ -417,9 +421,18 @@ def test_full_good(page):
     snaps = {}
     def strat(p):
         if "準備" in p["prompt"] and "d3" not in snaps: snaps["d3"] = snap_state(page)
+        if '今日同邊個坐' in p['prompt']: return 'keungRel'
+        if '今日點返工' in p['prompt']: return 'ride'
         return strat_inner(p)
     shots = []
-    play(page, forced, strat, shots=shots)
+    states = []
+    play(page, forced, strat, shots=shots, observe=states)
+    end = [s for s in states if s][-1]
+    check("Day 7 ending", end['day']==7 and end['over']=='chapter')
+    check("Two promotions", end['rank']==2 and len(end['reviews'])==2, str([r['score'] for r in end['reviews']]))
+    check("Pay rises on Day 5",end['log']['4']['pay']==700 and end['log']['5']['pay']==850 and end['log']['7']['bonus']==4400)
+    check("Four case games",end["caseWins"]==4)
+    check("All four colleagues", all(end[k]>=35 for k in ['lingRel','jasonRel','mayRel','keungRel']))
     st = snaps.get("d3")
     check("Good run: reaches Day 3 escape prep", st is not None and st["day"] == 3)
     check("Good run: no lateness, no warnings", st and st["stats"]["lateDays"] == 0 and st["warnings"] == 0, st and json.dumps(st["stats"]))
@@ -463,6 +476,155 @@ def test_caught_escape(page):
     check("Caught but work done + insist: left around 18:05", last and any(s["log"]["3"].get("leave") == 3 * 1440 + 18 * 60 + 5 for s in d3 if s["log"].get("3")))
     check("Negotiated presentation deadline to Day 3 12:00", any(t["key"] == "deck" and t["due"] == 3 * 1440 + 12 * 60 for t in last["tasks"]) if last else False)
 
+def test_office(page):
+    fresh(page)
+    for game in ("printer", "phone", "diary", "server"):
+        start_game(page, game, {"diff": 2, "duration": 90})
+        page.screenshot(path=str(SHOTS / (game + ".png")))
+        check(game+" fits",page.evaluate("document.querySelector('.shift').scrollHeight <= document.querySelector('.shift').clientHeight+1"))
+        for _ in range({"printer":8,"phone":5,"diary":5,"server":4}[game]):
+            page.wait_for_timeout(230)
+            if game == "printer":
+                page.wait_for_function("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+                    return Math.abs(r('.rail b').x+3-r('.rail i').x-r('.rail i').width/2)<6}""",timeout=4000)
+                page.keyboard.press("Space")
+            elif game == "phone":
+                digits = page.inner_text(".switchboard strong")
+                page.wait_for_selector(".nine button:enabled")
+                for k in digits: page.keyboard.press(k)
+            elif game == "diary":
+                order = sorted(range(6), key=page.locator(".agenda b").all_text_contents().__getitem__)
+                for i in order: page.locator(".agenda button").nth(i).click()
+            else:
+                lights = page.locator(".rack button").all_text_contents()
+                mask = sum(1<<i for i,t in enumerate(lights) if "●" in t)
+                for moves in range(512):
+                    result = mask
+                    for i in range(9):
+                        if moves >> i & 1:
+                            for j in range(9):
+                                if abs(i%3-j%3)+abs(i//3-j//3)<=1: result ^= 1<<j
+                    if not result: break
+                for i in range(9):
+                    if moves >> i & 1: page.keyboard.press(str(i+1))
+        r = wait_result(page, 3)
+        check(game+" perfect", r["success"] and r["perf"]==1)
+        start_game(page, game, {"duration": .5})
+        r = wait_result(page, 3)
+        check(game+" timeout", not r["success"] and r["perf"]==0)
+        start_game(page, game, {})
+        page.click("#g-retry")
+        page.click("#g-quit")
+        check(game+" quit", wait_result(page)["perf"]==0)
+
+def test_case_games(page):
+    from itertools import combinations
+    fresh(page)
+    for game, rounds in [("cc",5),("receipts",3),("liftload",5),("mic",8)]:
+        start_game(page,game,{"diff":2})
+        page.screenshot(path=str(SHOTS/(game+".png")))
+        check(game+" fits",page.evaluate("document.querySelector('.shift').scrollHeight <= document.querySelector('.shift').clientHeight+1"))
+        for i in range(rounds):
+            page.wait_for_timeout(210)
+            if game=="cc":
+                except_mode=page.inner_text(".dispatch p").startswith("除")
+                names=page.inner_text(".dispatch b").split("、")
+                for j, label in enumerate(page.locator(".addresses button").all_text_contents()):
+                    if (label[2:] in names)!=except_mode: page.keyboard.press(str(j+1))
+                page.keyboard.press("Space")
+            elif game=="liftload":
+                goal=int(page.inner_text(".floor b"))
+                weights=page.locator(".cargo button").evaluate_all("els=>els.map(b=>parseInt(b.lastChild.textContent))")
+                combo=next(c for n in range(1,7) for c in combinations(range(6),n) if sum(weights[j] for j in c)==goal)
+                for j in combo: page.keyboard.press(str(j+1))
+            elif game=="mic":
+                page.keyboard.press("1" if "開咪" in page.inner_text(".call b") else "2")
+                page.wait_for_function("i=>OM.debug.mic.score>i",arg=i,timeout=4500)
+            else:
+                seen={}
+                def flip(k):
+                    page.keyboard.press(str(k))
+                    return page.locator(".receipts-grid button").nth(k-1).inner_text()
+                for k in range(1,9,2):
+                    a=flip(k); b=flip(k+1)
+                    if a!=b:
+                        seen.setdefault(a,[]).append(k);seen.setdefault(b,[]).append(k+1)
+                        page.wait_for_timeout(690)
+                for pair in seen.values():
+                    for k in pair: page.keyboard.press(str(k))
+        r=wait_result(page,3)
+        check(game+" perfect", r['success'] and r['perf']==1)
+        start_game(page,game,{"duration":.55})
+        check(game+" timeout", not wait_result(page,4)['success'])
+        start_game(page,game,{})
+        page.click("#g-retry"); page.click("#g-quit")
+        check(game+" retry/quit",wait_result(page)['forfeit'])
+
+def test_pause_save(page):
+    fresh(page)
+    page.evaluate("OM.ui.answer('小遊戲挑戰')")
+    page.evaluate("OM.ui.answer('覆晒全公司')")
+    page.click("#g-start")
+    page.click("#hud-menu")
+    t=page.evaluate("OM.debug.cc.t")
+    page.keyboard.press("1"); page.keyboard.press("Space")
+    page.wait_for_timeout(550)
+    check("Arcade pause freezes clock and blocks keyboard",page.evaluate("OM.debug.cc.t")==t and not page.locator(".addresses [aria-pressed=true]").count())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    check("Arcade timer resumes",page.evaluate("OM.debug.cc.t")>t)
+    page.click("#g-quit");wait_result(page)
+    fresh(page)
+    page.evaluate("""()=>{let s=OM.core.newState();s.day=3;s.t=4740;s.flags.lingHelped=true;s.log[3]={events:[],sleep:{hours:8}};
+        localStorage.setItem('office-madness-save-v1',JSON.stringify(s))}""")
+    fresh(page)
+    page.evaluate("OM.ui.answer('繼續')")
+    check("Legacy save",page.evaluate("OM.main.state.lingRel===35 && OM.main.state.rank===0"))
+    page.click("#hud-tasks")
+    page.screenshot(path=str(SHOTS/"career.png"))
+    page.click("#tp-close")
+    page.evaluate("OM.ui.answer()");page.evaluate("OM.ui.answer()")
+    page.click("#g-start")
+    page.click("#hud-menu")
+    page.click("#menu [data-a=title]")
+    page.wait_for_function("OM.ui.pending?.prompt==='放工大作戰'",timeout=3000)
+    check("Leave active game",page.locator("#g-body").count()==0)
+    page.evaluate("""()=>{let s=JSON.parse(localStorage.getItem('office-madness-save-v1'));s.day=7;s.t=10500;s.log[7]=s.log[3];
+        s.rank=1;s.workHistory=['phone'];s.caseWins=3;s.reviews=[{score:87}];localStorage.setItem('office-madness-save-v1',JSON.stringify(s))}""")
+    fresh(page)
+    page.evaluate("OM.ui.answer('繼續')")
+    check("Day 7 HUD",page.inner_text("#hud-day")=="Day 7")
+    check("Day 7 save", page.evaluate("OM.main.state.day===7 && OM.main.state.rank===1 && OM.main.state.caseWins===3 && OM.main.state.reviews[0].score===87"))
+    page.evaluate("localStorage.removeItem('office-madness-save-v1')")
+
+def test_alternate(page):
+    fresh(page)
+    page.evaluate("""()=>{const s=OM.core.newState();s.day=4;s.t=6180;s.trust=12;s.log[4]={events:[],sleep:{hours:8}};
+        localStorage.setItem('office-madness-save-v1',JSON.stringify(s))}""")
+    states=[]
+    forced={k:[{"success":False,"perf":0,"bitten":False,"wakeDelay":0,"extra":0,"trust":0,"outcome":"partial"}]*35 for k in
+            ["mosquito","bus","alarm","lookbusy","quickmath","stamp","coffee","emails","finalfile"]}
+    route=first_match("繼續：","預約公司車","做「","Hea 住做","交原檔","照黃生","留低同 May","用黃生","自己去天台","等黃生","瞓覺")
+    play(page,forced,route,observe=states)
+    s=[x for x in states if x][-1]
+    check("Low score keeps Junior rank", s["over"]=="chapter" and s["rank"]==0 and len(s["reviews"])==2)
+    check("Case losses recoverable", s["caseWins"]==0 and s["day"]==7 and s["log"]["7"]["pay"]==700)
+    check("Client spin ending",s["flags"].get("verdict")=="spin" and s["lingRel"]<15)
+
+def test_touch(page):
+    mobile=page.context.browser.new_page(viewport={"width":360,"height":640},has_touch=True,is_mobile=True)
+    mobile.set_default_timeout(4000)
+    fresh(mobile)
+    mobile.locator("#dlg .opt").nth(1).tap()
+    for game in ["覆晒全公司","單據大兜亂","貨𨋢超重","咪高峰未熄"]:
+        mobile.get_by_text(game,exact=False).first.tap()
+        mobile.tap("#g-start")
+        weights=mobile.locator(".cargo button").evaluate_all("els=>els.map(b=>parseInt(b.lastChild.textContent))")
+        mobile.locator(".station button").nth(weights.index(min(weights)) if weights else 0).tap()
+        check(game+" mobile touch",mobile.evaluate("document.querySelector('.shift').scrollWidth<=document.querySelector('.shift').clientWidth && !!document.querySelector('.station button:is(:disabled,[aria-pressed=true])')"))
+        mobile.tap("#g-quit");mobile.tap("#g-done")
+    mobile.close()
+
 def test_mobile_layout(page):
     fresh(page)
     page.screenshot(path=str(SHOTS / "m0-title.png"))
@@ -473,12 +635,13 @@ def test_mobile_layout(page):
     check("Mobile: no horizontal overflow at 390px", not overflow)
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    import os
+    browser = pw.chromium.launch(channel=os.getenv("CHROME_CHANNEL"))
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    tests = [test_mobile_layout, test_arcade, test_controls, test_alarm, test_quickmath, test_emails, test_stamp, test_coffee, test_meeting, test_finalfile, test_seat, test_lookbusy, test_escape, test_mosquito, test_bus, test_full_good, test_full_slacker, test_caught_escape]
+    tests = [test_mobile_layout, test_alternate, test_touch, test_pause_save, test_case_games, test_office, test_arcade, test_controls, test_alarm, test_quickmath, test_emails, test_stamp, test_coffee, test_meeting, test_finalfile, test_seat, test_lookbusy, test_escape, test_mosquito, test_bus, test_full_good, test_full_slacker, test_caught_escape]
     only = sys.argv[1:]
     for fn in tests:
         if only and fn.__name__ not in only: continue

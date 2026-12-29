@@ -39,7 +39,7 @@
       if (!alive) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      fn(dt);
+      if (!document.hidden && document.querySelector('#menu').hidden) fn(dt);
       if (alive) id = requestAnimationFrame(step);
     };
     id = requestAnimationFrame(step);

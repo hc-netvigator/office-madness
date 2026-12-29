@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>放工大作戰 Office Madness</title>
-<meta name="claude:search" content="A playable mobile-first browser game prototype: a Hong Kong office survival comedy in Cantonese. Over three in-game workdays you swat mosquitoes at night, find your alarm through blurry eyes, dodge commuters to catch the bus, race through spreadsheet arithmetic, fake looking busy when the boss walks by, and sneak past your manager at 17:55 to leave on time. Life-sim with mini games, like a workplace-satire WarioWare.">
+<meta name="description" content="七日職場喜劇，兩次升職評核，二十個廣東話小遊戲。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ body.at-title #hud .stats,body.at-title #hud-energy,body.at-title #hud .time{vis
 @keyframes pop{from{transform:translateY(14px);opacity:0}}
 body.at-title #stage{max-height:46dvh}
 body.at-title .line.ask p{font-size:clamp(34px,10vw,46px);line-height:1.05;font-weight:900;text-wrap:balance}
-body.at-title .line.ask p::after{content:'在荒謬嘅公司生存三日，準時 18:00 放工。';display:block;font-size:16px;font-weight:400;color:var(--muted);margin-top:10px;line-height:1.5}
+body.at-title .line.ask p::after{content:'七日打工，兩次升職機會。今晚六點走唔走得？';display:block;font-size:16px;font-weight:400;color:var(--muted);margin-top:10px;line-height:1.5}
 
 /* dialogue */
 #dlg{flex:1;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
@@ -280,11 +280,124 @@ body.at-title #hud-menu{visibility:hidden}
 .tbl .tlabel{pointer-events:none}
 
 /* arcade + day cards + epilogue */
-body.in-arcade #hud .stats,body.in-arcade #hud-energy,body.in-arcade #hud .time,body.in-arcade #hud-menu,body.in-arcade #hud-tasks{visibility:hidden}
+body.in-arcade #hud .stats,body.in-arcade #hud-energy,body.in-arcade #hud .time,body.in-arcade #hud-tasks{visibility:hidden}
 body.in-arcade .line.ask p{font-size:22px;font-weight:900}
 .card.daycard{text-align:center;box-shadow:6px 6px 0 var(--red)}
 .card.daycard h2{font-size:40px}
 .epi{margin:4px 0 8px;padding-left:20px}.epi li{padding:3px 0}
+
+/* Office challenges */
+.shift{flex:1;min-height:0;overflow:auto;padding:clamp(10px,3vh,24px) 5%;display:flex;flex-direction:column;gap:10px;background:var(--panel);color:var(--ink);text-align:center}
+.shift>*{flex-shrink:0}
+.shift .qmhead b{background:var(--yel);padding:5px 12px;border-radius:6px;transform:rotate(-2deg)}
+.shift .station{margin:auto 0;display:grid;gap:clamp(10px,2vh,20px)}
+.shift button{background:white;border:2px solid;border-radius:12px;box-shadow:0 3px var(--ink);font-size:20px;font-weight:900;min-height:44px;touch-action:manipulation}
+.shift button:active{transform:translateY(2px);box-shadow:none}
+.shift [role=status]{font-size:15px;color:#574767}
+.nine{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nine button{height:clamp(46px,9vh,82px);font:700 26px monospace}
+.switchboard,.rack{background:#292436;border-radius:18px;padding:14px;color:white}
+.switchboard strong{display:block;letter-spacing:.14em;font:700 32px monospace;color:#88f9be}
+.phone button:disabled{opacity:.45}
+.rack button{background:#454056;border-color:#171320;color:#e9e3f3;font-size:21px}
+.rack button[aria-pressed=true]{background:var(--yel);box-shadow:0 0 12px #ffcd4255;color:var(--ink)}
+.agenda{display:grid;gap:9px}
+.agenda button{display:flex;align-items:center;gap:12px;padding:4px 12px;height:clamp(44px,8vh,70px)}
+.agenda button small{background:#daeaff;border-radius:6px;width:28px}
+.agenda button b{margin-left:auto;font:700 24px monospace}
+.agenda button:disabled{background:#d1efdf;color:#275c48;box-shadow:none}
+.copier{background:#453c55;color:white;padding:14px 16px 0;border-radius:16px;border-bottom:12px solid var(--ink);overflow:hidden}
+.copier div{display:flex;justify-content:space-between;font-weight:900}
+.copier span{color:#ffad92}
+.copier article{background:white;color:var(--ink);padding:14px;margin:16px auto -6px;transform:rotate(5deg);width:68%;font-size:14px;box-shadow:5px 4px #ded6c8}
+.copier hr{border:2px solid #ddd6ec}
+.rail{height:48px;position:relative;border:2px solid;border-radius:8px;background:repeating-linear-gradient(90deg,#e4dccd 0 2px,white 2px 5%)}
+.rail i,.rail b{position:absolute;inset:0 auto;background:#4bd597}
+.rail b{inset:-6px auto;width:6px;transform:translateX(-50%);background:#e0392b;box-shadow:0 0 0 2px var(--ink)}
+.printer button{background:var(--yel);height:60px}
+
+/* Client case games */
+.addresses,.receipts-grid,.cargo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shift button small{font:700 14px monospace;color:#635979}
+.shift button[aria-pressed=true],.shift button.matched{background:#b0f0cd;border-color:#226445;box-shadow:0 3px #226445}
+.shift button[aria-pressed=true]:before{content:'✓ '}
+.dispatch,.floor,.call{background:#302742;color:white;border-radius:16px;padding:16px}
+.dispatch{text-align:left}
+.dispatch b{color:var(--yel)}
+.dispatch p,.call p{font-size:19px;margin:10px 0 0}
+.cc .station>button{background:var(--yel)}
+.receipts-grid button{height:clamp(58px,11vh,100px);background:#ddd7f6;border-style:dashed;font:700 24px monospace}
+.receipts-grid button:disabled{border-style:solid;background:#fff}
+.receipts-grid button.matched{background:#a7ebcd}
+.floor{font:700 24px monospace;color:var(--yel)}
+.floor b{font-size:38px}
+.cargo button{background:linear-gradient(90deg,#f0c688 42%,#ffe3b2 42% 58%,#f0c688 58%);position:relative}
+.cargo button small{position:absolute;left:8px;top:6px}
+.call div{height:clamp(68px,18vh,160px);margin:10px}
+.call svg{height:100%;width:auto}
+.call b{color:var(--yel);font-size:19px}
+.call i{display:block;height:9px;border-radius:9px;background:#8be9d0;margin-top:22px}
+.mic button{min-height:62px;font-size:17px}
+.qmtime.urgent{background:#b32227;border-radius:8px;color:white;padding:0 6px}
+
+/* Personnel file */
+body.paused #overlay *,body.paused #dlg *,body.paused #stage *{animation-play-state:paused!important}
+body.paused #toasts{visibility:hidden}
+@media(max-height:660px){
+  .shift{padding:8px 4%;gap:6px}
+  .shift .station{gap:9px}
+  .shift .qmtime{font-size:30px}
+  .dispatch,.floor,.call{padding:10px}
+  .shift .receipts-grid button{height:52px}
+  .call div{height:68px}
+  .call p,.dispatch p{font-size:16px}
+  .call i{margin-top:8px}
+  .mic button{min-height:46px}
+  .shift [role=status]{font-size:13px}
+}
+body.at-title #hud-tasks{visibility:hidden}
+.idcard{background:#2e2542;color:#fff;display:grid;border-radius:12px;padding:14px;gap:4px;margin:12px 0;border-left:8px solid var(--yel)}
+.idcard b{font:700 24px "Chakra Petch",sans-serif}
+.idcard small{color:var(--yel);letter-spacing:1px}
+.friends{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.friends>div{background:white;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.friends i,.friends em{display:block;height:7px;background:#eee7dc;border-radius:8px;margin:5px 0}
+.friends em{background:#774ab4}
+.friends>div:nth-child(2) em{background:#ce7219}
+.friends>div:nth-child(3) em{background:#19778b}
+.friends>div:nth-child(4) em{background:#ce5078}
+.rating{background:var(--yel);padding:6px 14px;border-radius:10px;border:2px solid var(--ink);font-weight:700}
+.rating b{font:700 40px "Chakra Petch",monospace}
+.review h3{margin:14px 0 6px}
+#menu .card,#overlay .card{overscroll-behavior:contain}
+@media(max-width:365px){#hud-energy{width:112px}#hud .stats{gap:5px}#hud{padding:7px;column-gap:5px}.hbtn{padding:6px}.card.daycard h2{font-size:30px}}
+
+#week{grid-column:1/-1;display:flex;gap:4px}
+#week i{height:4px;background:#50475e;border-radius:3px;flex:1}
+#week .past{background:#61d2ac}
+#week .today{background:var(--yel)}
+body.at-title #week,body.in-arcade #week{display:none}
+body.at-title #hud,body.in-arcade #hud{display:flex;justify-content:flex-end;align-items:center;padding:9px 14px}
+body.at-title #hud:before,body.in-arcade #hud:before{content:'OFFICE MADNESS　/　0.5';color:var(--yel);font:700 14px "Chakra Petch",monospace;letter-spacing:1px;margin-right:auto}
+body:is(.at-title,.in-arcade) #hud :is(.time,.stats,#hud-energy,#hud-tasks),body.at-title #hud-menu{display:none}
+#scene .crew{display:flex;align-items:end;justify-content:center;position:absolute;inset:0;filter:drop-shadow(0 2px 3px #1d1a2477)}
+#scene .crew svg{position:relative;flex:none;width:23%;margin:0 -2.5% -1%;height:auto;filter:drop-shadow(0 -2px 0 white)}
+#scene .crew svg:nth-child(even){width:25%;z-index:1}
+#scene .crew svg:nth-child(3){width:30%;z-index:2}
+body.in-arcade #stage{display:none}
+body.at-title .opt:first-child{background:var(--yel)}
+body.at-title .opt:first-child .k{background:var(--ink);color:white}
+body.at-title .opt:first-child small{color:#4c3e25}
+body.at-title .opt{padding:16px 14px;align-items:center}
+body.at-title .opts{gap:13px;margin-top:10px}
+body.at-title .line.ask p{margin-top:10px}
+body.at-title #dlg:after{content:'18:00　／　準時收工';align-self:flex-end;color:#a3352e;border:2px solid;border-radius:6px;padding:4px 12px;font-weight:900;letter-spacing:1px;transform:rotate(-5deg);margin:auto 8px 12px;opacity:.72}
+@media(max-height:720px){body.at-title #dlg:after{display:none}}
+#toasts{top:calc(var(--hudh) + 6px)}
+
+#app:has(#overlay:not([hidden])) #toasts{display:none}
+
+#menu .card:focus{outline:none}
 
 </style>
 </head>
@@ -303,11 +416,12 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       <button class="hbtn" id="mute" type="button" aria-pressed="false">靜音</button>
     </div>
     <div id="hud-energy" data-low=""><span>精神</span><div class="bar"><i style="width:90%"></i></div><b>90</b></div>
+    <div id="week" aria-hidden="true"></div>
   </header>
   <div id="stage"><div id="scene"></div><span id="caption"></span><div id="bust"></div></div>
   <main id="dlg" aria-live="polite"><div class="line narr"><p>載入中……</p></div></main>
   <div id="toasts"></div>
-  <div id="taskpanel" hidden></div>
+
   <div id="overlay" hidden></div>
   <div id="menu" hidden></div>
 </div>
@@ -525,19 +639,67 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   const nextOpenTask = (st) => openTasks(st).sort((a, b) => a.due - b.due)[0] || null;
 
   function adjust(st, key, delta) {
-    const lim = { energy: [0, 100], trust: [0, 100], mayRel: [0, 100], keungRel: [0, 100], analysis: [0, 100] }[key];
+    const lim = { energy: [0, 100], trust: [0, 100], mayRel: [0, 100], keungRel: [0, 100], jasonRel: [0, 100], lingRel: [0, 100], analysis: [0, 100] }[key];
     st[key] = lim ? clamp(st[key] + delta, lim[0], lim[1]) : st[key] + delta;
     return st[key];
   }
   const canAfford = (st, price) => st.money >= price;
 
+  // Keep a full cycle plus three previous choices to space out repeats at the boundary.
+  function workOptions(ids, preferred, history, cycleSize) {
+    const excluded = history.slice(-Math.max(3, cycleSize));
+    const available = ids.filter(id => !excluded.includes(id));
+    const matches = available.filter(id => preferred.includes(id));
+    return matches.length ? matches : available;
+  }
+
   OM.core = {
+    workOptions,
     clamp, at, dayOf, minuteOf, fmt, fmtDur, isOnTime,
     sleepScore, sleepLevel, blurFor, morningEnergy,
     arrival, lateness, efficiency, workOn, energyCost,
     newState, dayLog, addTask, task, openTasks, nextOpenTask, adjust, canAfford,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* ==== career.js ==== */
+/* Career sheet, review rules and migration of v0.3/v0.4 morning checkpoints. */
+(function (OM) {
+  const team = {mayRel:'May',keungRel:'肥強',jasonRel:'Jason',lingRel:'阿 Ling'};
+  const ranks = [['Junior Analyst',15400],['Analyst',18700],['Senior Analyst',23100]];
+  function init(s) {
+    s.jasonRel ??= s.flags.jasonRival ? 10 : s.flags.jasonCopied ? 30 : 20;
+    s.lingRel ??= s.flags.lingHelped ? 35 : 20;
+    s.rank ??= 0;
+    s.reviews ??= [];
+    s.caseWins ??= 0;
+    s.version = 2;
+  }
+  function review(s) {
+    const final = s.day===7;
+    const factors = [
+      ['準時交功課',Math.min(40,Math.round(s.merit*4/(final?9:6))),40],
+      ['黃經理信任',Math.round(s.trust/5),20],
+      ['準時返工',Math.max(0,15-s.stats.lateDays*3),15],
+      ['同事支持',Object.keys(team).filter(k=>s[k]>=35).length*3,12],
+      ['退款專案',Math.round(13*s.caseWins/(final?4:1)),13],
+    ];
+    const penalty = s.warnings*10 + s.stats.tasksLate*2;
+    const score = Math.max(0,factors.reduce((sum,x)=>sum+x[1],0)-penalty);
+    const required = s.rank===1 ? 83 : 70;
+    const promoted = score>=required && s.warnings<2;
+    return {day:s.day,factors,penalty,score,required,from:s.rank,to:s.rank+Number(promoted)};
+  }
+  function sheet(s) {
+    const [name,pay]=ranks[s.rank];
+    return `<div class="idcard"><small>宏圖偉業　／　STAFF　0${s.day}</small><b>${name}</b>
+      <span>月薪 $${pay.toLocaleString('en-US')}　·　功績 ${s.merit}</span></div>
+      <div class="friends">${Object.entries(team).map(([key,label])=>`<div><b>${label}</b> ${s[key]}
+        <i><em style="width:${s[key]}%"></em></i><small>${s[key]>=35?'✓ 撐你':s[key]<15?'有心病':'普通同事'}</small></div>`).join('')}</div>
+      <p class="small">好感 35 就會撐你。Day 4、7 評核，每個支持者加 3 分。</p>`;
+  }
+  OM.career = {team,ranks,init,review,sheet};
+})(globalThis.OM);
 
 /* ==== audio.js ==== */
 /* Office Madness — synthesized sound (WebAudio). No audio files needed. */
@@ -611,6 +773,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   }
 
   OM.audio = {
+    pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(()=>{}); },
     unlock() { const c = ensure(); if (c && c.state === 'suspended') c.resume().catch(() => {}); },
     toggleMute() { muted = !muted; if (muted) buzzStop(); return muted; },
     get muted() { return muted; },
@@ -790,6 +953,8 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   /* what a forfeited mini game counts as */
   const FORFEIT = {
     mosquito: { bitten: true }, alarm: { wakeDelay: 20, snoozes: 0 }, bus: { hits: 0 },
+    cc: { perf:0 }, receipts: { perf:0 }, liftload: { perf:0 }, mic: { perf:0 },
+    printer: { perf: 0 }, phone: { perf: 0 }, diary: { perf: 0 }, server: { perf: 0 },
     quickmath: { perf: 0 }, emails: { perf: 0 }, stamp: { perf: 0 }, coffee: { perf: 0 }, finalfile: { perf: 0 }, seat: { perf: 0 }, meeting: { perf: 0, asleep: true },
     lookbusy: { outcome: 'fail', trust: -6, extra: 1, deadlineEarlier: false, appearance: 'caught', line: '' },
     escape: { escaped: false, reason: 'seen' },
@@ -835,7 +1000,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     /* resolve the current prompt (used by clicks and by tests) */
     answer(v) {
       const p = this.pending;
-      if (!p) return false;
+      if (!p || p.type==='playing') return false;
       if (p.type === 'choose') {
         let opt = typeof v === 'number' ? p.opts[v] : p.opts.find((o) => o.label === v || o.value === v || (typeof v === 'string' && o.label.includes(v)));
         if (!opt || opt.disabled) return false;
@@ -861,8 +1026,13 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       $('#hud-warn').dataset.n = s.warnings;
       const clock = document.querySelector('#scene .wallclock');
       if (clock) clock.textContent = C.fmt(s.t);
+      const week = $('#week');
+      if(week.dataset.day!==String(s.day)) {
+        week.dataset.day=s.day;
+        week.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i+1===s.day?'today':i<s.day?'past':''}"></i>`).join('');
+      }
       const open = C.openTasks(s);
-      $('#hud-tasks').textContent = open.length ? `待辦 ${open.length}` : '待辦 0';
+      $('#hud-tasks').textContent = open.length ? `職涯 · ${open.length}` : '職涯';
     },
 
     scene(name, caption) {
@@ -874,7 +1044,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
 
     showBust(who) {
       const b = $('#bust');
-      if (!who || !OM.art.bust(who)) { b.innerHTML = ''; b.className = ''; return; }
+      if (!who || !OM.art.bust(who)) { delete b.dataset.who; b.innerHTML = ''; b.className = ''; return; }
       if (b.dataset.who !== who) { b.innerHTML = OM.art.bust(who); b.dataset.who = who; b.className = 'in'; }
     },
 
@@ -896,6 +1066,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
         this.showBust(sp ? who : null);
+        $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ${sp ? '' : 'narr'}" data-testid="say">
             ${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}
@@ -919,6 +1090,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
         this.showBust(sp ? who : null);
+        $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ask">${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}<p>${esc(prompt)}</p></div>
           <div class="opts">${opts.map((o, i) => `
@@ -940,7 +1112,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
           <button class="btn primary" id="card-ok">${esc(button)}</button></div>`;
         const done = () => { ov.hidden = true; ov.innerHTML = ''; resolve(); };
         $('#card-ok').onclick = () => this.answer();
-        $('#card-ok').focus();
+        $('#card-ok').focus({preventScroll:true});
         this._wait({ type: 'card', title, resolve: done, reject });
       });
     },
@@ -962,7 +1134,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
 
     tasksPanel() {
       const s = this.state, C = OM.core;
-      const rows = s.tasks.filter((t) => !t.resolved || t.doneAt).slice(-6).map((t) => {
+      const rows = C.openTasks(s).map((t) => {
         const pct = Math.round(Math.min(1, t.progress / t.hours) * 100);
         const st = t.doneAt != null ? (C.isOnTime(t.doneAt, t.due) ? '已完成' : '遲咗完成') : (s.t >= t.due ? '過咗死線' : '進行中');
         return `<li><div><b>${esc(t.name)}</b><small>死線：Day ${C.dayOf(t.due)} ${C.fmt(t.due)} 前 · ${st}</small></div>
@@ -986,6 +1158,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
         const launch = () => {
           finished = false;
           const body = $('#g-body');
+          body.inert=false;
           body.innerHTML = '';
           let cleanup = null;
           const done = (result) => {
@@ -994,6 +1167,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
             this._gameCleanup = null;
             OM.audio.buzzStop();
             result.success ? OM.audio.win() : OM.audio.lose();
+            body.inert=true;
             const banner = document.createElement('div');
             banner.className = 'banner ' + (result.success ? 'ok' : 'ko');
             banner.innerHTML = `<h3>${esc(result.title)}</h3>${result.text ? `<p>${esc(result.text)}</p>` : ''}
@@ -1007,6 +1181,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
           cleanup = OM.games[name].start(body, params, done) || null;
           this._gameCleanup = cleanup;
           this.activeGame = { name, params, done };
+          this._wait({type:"playing", reject});
         };
         const start = () => {
           this.pending = null;
@@ -1039,11 +1214,16 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     prologue: [
       ['sys', '你終於搵到份工：「宏圖偉業（亞洲）有限公司」Junior Analyst。'],
       ['sys', '聽朝第一日返工。目標好簡單：做好份工，準時 18:00 放工。'],
+      ['hr', '月薪 $15,400。Day 4 同 Day 7 評核，準時交嘢、準時返工、信任同人緣都有分。撳右上角「職涯」睇詳情。'],
       ['me', '應該……唔會太難掛？'],
       ['sys', '23:30，你熄燈瞓覺。黑暗中傳嚟一陣「嗡——」'],
     ],
 
     tasks: {
+      audit:{id:'audit',name:'退款差異表',hours:4,kind:'report',penalty:{trust:-6}},
+      trace:{id:'trace',name:'取消單時間線',hours:4.5,kind:'email',penalty:{trust:-8,warning:1}},
+      repair:{id:'repair',name:'重複過數修正方案',hours:4.5,kind:'report',penalty:{trust:-6}},
+      pitch:{id:'pitch',name:'客戶書面解釋',hours:4,kind:'deck',penalty:{trust:-8,warning:1}},
       exp: { id: 'exp', name: '上月開支表', hours: 3.5, kind: 'report', penalty: { trust: -5 } },
       report: { id: 'report', name: '季度報告', hours: 3, kind: 'report', penalty: { trust: -10, warning: 1 } },
       email: { id: 'email', name: '客戶 email 數據', hours: 3, kind: 'email', penalty: { trust: -5 } },
@@ -1054,7 +1234,15 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       late: { id: 'late', name: '「5 分鐘」小改動', hours: 2, kind: 'report', penalty: { trust: -6 } },
     },
 
+    d4:{hr:'【糧單】每天按月薪 ÷ 22 出糧。升職另派一筆相等於月薪差額嘅獎金。'},
+    d5:{hr:'【環保通告】即日起取消紙本申請。請列印附件，簽署確認已收悉。'},
+    d6:{hr:'【溫馨提示】請於明天評核前填妥自評。評分欄已由上司代填。'},
+    d7:{hr:'【人事部】七日評核完結。請用五分鐘完成以下四十五條問卷。'},
     dayCards: {
+      4:['第四日','多咗八千蚊','客人收到兩次退款。今日收工前，仲有第一次升職評核。'],
+      5:['第五日','邊個孭鑊','取消單唔見咗。會議紀錄就已經寫好。'],
+      6:['第六日','貨倉奇兵','證據喺地下三樓。貨𨋢四點停。'],
+      7:['第七日','你未熄咪','客人四點上線。六點，人事部公布最後評級。'],
       1: ['第一日', '受害者', '新人入職。一切都好正常……暫時。'],
       2: ['第二日', '覺醒', '原來呢間公司，有規律。'],
       3: ['第三日', '反抗', '今日，準時放工。'],
@@ -1242,7 +1430,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       if (!alive) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      fn(dt);
+      if (!document.hidden && document.querySelector('#menu').hidden) fn(dt);
       if (alive) id = requestAnimationFrame(step);
     };
     id = requestAnimationFrame(step);
@@ -1591,7 +1779,9 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
         else { delay += 15; title = '鬧鐘自己停咗……'; text = `你瞓過籠，遲咗 ${delay} 分鐘起身。`; }
         done({ success, wakeDelay: delay, snoozes: st.snoozes, how, title, text });
       }
-      return () => stop();
+      const release = () => { if(st.holding) st.offBtn.onpointercancel(); };
+      document.addEventListener('officepause',release);
+      return () => { stop(); document.removeEventListener('officepause',release); };
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1904,7 +2094,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
           OM.audio.tone({ freq: 520 + Math.min(st.combo, 8) * 60, type: 'triangle', dur: 0.08, vol: 0.15 });
           btn && btn.classList.add('ok');
           st.lock = 0.15;
-          setTimeout(next, 150);
+          st.advance=true;
         } else {
           st.wrong++; st.combo = 0; OM.audio.bad();
           btn && (btn.classList.add('ko'), (btn.disabled = true));
@@ -1924,6 +2114,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       const stop = OM.g.loop((dt) => {
         if (st.over) return;
         st.t += dt; st.lock -= dt;
+        if(st.advance && st.lock<=0){ st.advance=false; next(); }
         const left = Math.max(0, dur - st.t);
         $('#q-time').textContent = Math.ceil(left);
         $('#q-bar').style.width = (left / dur) * 100 + '%';
@@ -2008,7 +2199,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
         $('#e-score').textContent = `啱 ${st.correct} · 錯 ${st.wrong}`;
         $('#e-left').textContent = `未讀 ${Math.max(1, 99 - st.correct - st.wrong)}`;
         st.lock = 0.18; st.cur = null;
-        setTimeout(() => { if (!st.over) next(); }, 180);
+        st.advance=true;
       }
       st.answer = answer;
       $('#e-del').onclick = () => answer(false);
@@ -2019,6 +2210,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       const stop = OM.g.loop((dt) => {
         if (st.over) return;
         st.t += dt; st.lock -= dt;
+        if(st.advance && st.lock<=0){ st.advance=false; next(); }
         const left = Math.max(0, dur - st.t);
         $('#e-time').textContent = Math.ceil(left);
         $('#e-bar').style.width = (left / dur) * 100 + '%';
@@ -2509,6 +2701,268 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* ==== games/office.js ==== */
+/* Short office challenges. The shared clock drives both animations and round changes. */
+(function (OM) {
+  const keys = [1,2,3,4,5,6,7,8,9];
+  const button = (key, label) => `<button data-key="${key}">${label}</button>`;
+  const games = {
+    cc: {
+      special:true, title:'覆晒全公司？', blurb:'揀啱收件人，唔好亂撳 Reply All',
+      body:'睇清楚指示，撳需要收到電郵嘅人，再撳「寄出」。再撳同一個名可以取消。寄錯扣兩秒。數字鍵揀人，空白鍵寄出。',
+      win:'冇人收到你張糧單。', lose:'人事部想同你傾兩句。', target:5, duration:36,
+      round(el,d,n) {
+        const people = OM.g.shuffle(['May','肥強','Jason','阿 Ling','黃生','HR']).slice(0,4+d);
+        const order = OM.g.shuffle([...people]);
+        const except = (n+d)%2 === 1;
+        const names = order.slice(0,1+Math.min(2,Math.floor((n+d)/2)));
+        const wanted = people.filter(p=>names.includes(p)!==except);
+        el.innerHTML = `<div class="dispatch"><small>草稿　／　${['退款明細','內部評語','OT 申請','客戶投訴','加薪名單'][n]}</small>
+          <p>${except?'除咗':'淨係寄畀'}<b>${names.join('、')}</b>${except?'，其他人都要收。':'。'}</p></div>
+          <div class="addresses">${people.map((p,i)=>button(i+1,`<small>${i+1}</small> ${p}`)).join('')}</div>${button(' ','寄出　↗')}`;
+        const picked = new Set();
+        return {input(k,b) {
+          if (k===' ') return picked.size===wanted.length && wanted.every(p=>picked.has(p));
+          const p=people[k-1];
+          if (picked.has(p)) picked.delete(p); else picked.add(p);
+          b.setAttribute('aria-pressed',picked.has(p));
+        }};
+      },
+    },
+    receipts: {
+      special:true, title:'單據大兜亂', blurb:'揭開單據，搵返成對嘅正副本',
+      body:'每次揭兩張，配對相同編號。配錯會反轉，記住位置再試。直接撳或用數字鍵。清晒一版計一次。',
+      win:'會計部終於肯過數。', lose:'仲爭半疊單！', target:3, duration:50,
+      round(el,d) {
+        const ids=OM.g.shuffle(['A17','B28','C39','D45','E51','F60']).slice(0,2+d);
+        const cards=OM.g.shuffle([...ids,...ids]);
+        el.innerHTML='<div class="receipts-grid">'+cards.map((v,i)=>button(i+1,i+1)).join('')+'</div>';
+        let first=null, second=null, now=0, hide=0, left=ids.length;
+        return {
+          tick(t) {
+            now=t;
+            if (second && t>=hide) {
+              for (const b of [first,second]) { b.textContent=b.dataset.key; b.disabled=false; }
+              first=second=null;
+            }
+          },
+          input(k,b) {
+            if (second) return;
+            b.disabled=true; b.textContent=cards[k-1];
+            if (!first) { first=b; return; }
+            if (first.textContent===b.textContent) {
+              b.className=first.className='matched'; first=null;
+              if (!--left) return true;
+            } else { second=b; hide=now+.58; }
+          },
+        };
+      },
+    },
+    liftload: {
+      special:true, title:'貨𨋢超重', blurb:'揀啱幾箱，啱啱好用盡載重',
+      body:'撳紙箱上落貨，剩餘載重啱啱好去到零就開𨋢。超重扣兩秒，最後一箱會退返出嚟。可以用數字鍵。',
+      win:'趕得切截單！', lose:'架𨋢又上咗頂樓。', target:5, duration:38,
+      round(el,d) {
+        const weights=OM.g.shuffle(Array.from({length:10+d*4},(_,i)=>i+2)).slice(0,4+d);
+        let room=OM.g.shuffle([...weights]).slice(0,2+d).reduce((a,b)=>a+b);
+        el.innerHTML=`<div class="floor">▼　仲載到 <b>${room}</b> kg</div>
+          <div class="cargo">${weights.map((w,i)=>button(i+1,`<small>${i+1}</small>↑<br>${w} kg`)).join('')}</div>`;
+        return {input(k,b) {
+          const on=b.getAttribute('aria-pressed')==='true';
+          const delta=weights[k-1]*(on?-1:1);
+          if(delta>room) return false;
+          room-=delta; b.setAttribute('aria-pressed',!on);
+          el.querySelector('.floor b').textContent=room;
+          if(!room) return true;
+        }};
+      },
+    },
+    mic: {
+      special:true, title:'咪高峰未熄！', blurb:'輪到你就開咪，講八卦即刻靜音',
+      body:'視像會議每句都有倒數。每句都要揀開咪（1）或靜音（2）。條線行完嗰刻，匯報要開咪，私下講嘢要靜音。錯一次扣兩秒。',
+      win:'客人淨係聽到好消息。', lose:'「我哋聽到晒喎。」', target:8, duration:28,
+      round(el,d,n) {
+        const talk=Math.random()<.5;
+        const line=OM.g.pick(talk?['退款今日過數。','我哋已經核對過。','大家睇第三頁。','多謝你提我哋。']:['黃生又扮斷線。','幫我叫凍檸茶。','佢仲講緊呀？','我想放工呀！']);
+        const limit=[2.45,2.0,1.6][d]-n*.03;
+        el.innerHTML=`<div class="call"><small>●　LIVE　／　客戶視像會議</small>
+          <div>${OM.art.bust('me')}</div><b>${talk?'向客戶匯報':'同隔籬講'} · ${talk?'開咪':'靜音'}</b>
+          <p>「${line}」</p><i></i></div><div class="addresses">${button(1,'1　開咪')}${button(2,'2　靜音')}</div>`;
+        const meter=el.querySelector('i');
+        let live=null;
+        return {input(k,b){
+          live=k==='1';
+          el.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn===b));
+        }, tick(t){
+          meter.style.width=Math.min(100,t/limit*100)+'%';
+          if(t>=limit) return live===talk;
+        }};
+      },
+    },
+
+    printer: {
+      title: '影印機又卡紙', blurb: '睇準時機，一嘢抽走張紙',
+      body: '紅線入到綠色範圍先撳「抽紙」或空白鍵。抽早咗會撕爛張紙，扣兩秒。',
+      win: '救返疊報告！', lose: '叫師傅上嚟啦……', target: 8, duration: 22,
+      round(el, d, n) {
+        const width = [32,25,19][d] - n * .5;
+        const centre = OM.g.rand(23,77);
+        el.innerHTML = `<div class="copier"><div>HK • 1755　<span>紙張堵塞</span></div>
+          <article><b>內部通告</b><hr><hr><hr>請節約用紙</article></div>
+          <div class="rail"><i style="left:${centre-width/2}%;width:${width}%"></i><b></b></div>
+          ${button(' ', '抽紙　␣')}`;
+        const line = el.querySelector('.rail b');
+        let x = 0;
+        return {
+          tick(t) {
+            x = 50 - 50 * Math.cos(t * (2.2 + d * .55 + n * .1));
+            line.style.left = x + '%';
+          },
+          input() { return Math.abs(x - centre) <= width/2; },
+        };
+      },
+    },
+    phone: {
+      title: '駁線去邊度', blurb: '記低分機號碼，幫客人駁線',
+      body: '記住螢幕閃出嘅分機號碼，等號碼消失再用數字鍵輸入。撳錯扣兩秒，再睇一次。',
+      win: '一次過駁通！', lose: '客人已經收咗線。', target: 5, duration: 32,
+      round(el, d, n) {
+        const dept = ['會計部','人事部','維修部','市場部','黃經理'][n];
+        const number = Array.from({length: 3+d+(n>=3?1:0)}, () => OM.g.pick(keys)).join('');
+        el.innerHTML = `<div class="switchboard"><small>來電 → ${dept}</small><strong>${number}</strong></div>
+          <div class="nine">${keys.map(k => button(k,k)).join('')}</div>`;
+        const screen = el.querySelector('strong');
+        const pads = el.querySelectorAll('button');
+        let pos = 0, reveal = true, until = 1.6, now = 0;
+        function show() {
+          screen.textContent = reveal ? number : number.slice(0,pos) + '·'.repeat(number.length-pos);
+          pads.forEach(b => b.disabled = reveal);
+        }
+        show();
+        return {
+          tick(t) { now = t; if (reveal && t >= until) { reveal = false; show(); } },
+          input(k) {
+            if (number[pos] !== k) { pos = 0; reveal = true; until = now + 1.6; show(); return false; }
+            pos++; show();
+            if (pos === number.length) return true;
+          },
+        };
+      },
+    },
+    diary: {
+      title: '黃生撞晒期', blurb: '由朝到晚，排好今日行程',
+      body: '由最早到最晏，順序撳晒啲預約。可以撳卡片左邊對應嘅數字鍵。排錯扣兩秒。',
+      win: '終於有時間食飯！', lose: '朝早九點開噚日個會？', target: 5, duration: 35,
+      round(el, d) {
+        const slots = OM.g.shuffle(Array.from({length: 40}, (_,i) => 32+i)).slice(0,4+d);
+        const names = OM.g.shuffle(['見客','面試','聽簡報','睇舖','開會','傾預算','試餅','簽約']);
+        const order = [...slots].sort((a,b)=>a-b);
+        if (slots.every((v,i)=>v===order[i])) slots.reverse();
+        el.innerHTML = '<div class="agenda">' + slots.map((v,i) => button(i+1,
+          `<small>${i+1}</small>${names[i]}<b>${String(v>>2).padStart(2,'0')}:${['00','15','30','45'][v%4]}</b>`)).join('') + '</div>';
+        let pos = 0;
+        return { input(k,b) {
+          if (slots[k-1] !== order[pos]) return false;
+          b.disabled = true; b.querySelector('small').textContent = '✓';
+          if (++pos === order.length) return true;
+        }};
+      },
+    },
+    server: {
+      title: '救救個 Server', blurb: '一撳郁幾盞，熄晒啲警報燈',
+      body: '撳一格，自己同上下左右嘅燈都會反轉。熄晒黃色燈就過關。撳多次同一格可以還原。用數字鍵 1–9 或直接撳。',
+      win: '全公司上得返網！', lose: 'IT 話試吓熄機再開。', target: 4, duration: 40,
+      round(el,d,n) {
+        const lit = new Set();
+        function flip(k) {
+          for (const i of keys) {
+            const distance = Math.abs((i-1)%3-(k-1)%3) + Math.abs(Math.floor((i-1)/3)-Math.floor((k-1)/3));
+            if (distance <= 1) { if (lit.has(i)) lit.delete(i); else lit.add(i); }
+          }
+        }
+        // Scramble a solved board with reversible moves.
+        OM.g.shuffle([...keys]).slice(0, 1+d+(n>=2?1:0)).forEach(flip);
+        el.innerHTML = '<div class="nine rack">' + keys.map(k=>button(k,'')).join('') + '</div>';
+        const pads = el.querySelectorAll('button');
+        function draw() {
+          pads.forEach((b,i) => {
+            b.setAttribute('aria-pressed',lit.has(i+1));
+            b.textContent = (i+1) + (lit.has(i+1) ? ' ●' : ' ○');
+          });
+        }
+        draw();
+        return { input(k) { flip(+k); draw(); if (!lit.size) return true; } };
+      },
+    },
+  };
+
+  OM.officeGames = games;
+  for (const [id, spec] of Object.entries(games)) {
+    OM.games[id] = { start(host, params, done) {
+      const duration = params.duration || spec.duration, diff = Math.min(2,params.diff ?? 1);
+      const state = OM.debug[id] = { t:0, score:0, wrong:0 };
+      host.innerHTML = `<section class="shift ${id}">
+        <div class="qmhead"><b></b><div class="qmtime"></div></div>
+        <div class="qmbar"><i></i></div><div class="station"></div>
+        <strong role="status"></strong></section>`;
+      const $ = s => host.querySelector(s);
+      const board = $('.station'), status = $('[role=status]'), menu = document.querySelector('#menu');
+      const clock = $('.qmtime'), bar = $('.qmbar i'), count = $('.qmhead b');
+      let round, start, ready = 0, ended = false, messageUntil = 0;
+      function next() {
+        start = state.t;
+        round = spec.round(board,diff,state.score);
+        count.textContent = '完成 ' + state.score + ' / ' + spec.target;
+        status.textContent = spec.blurb;
+      }
+      function finish() {
+        ended = true;
+        const perf = state.score / spec.target;
+        done({success: perf >= .5, perf, title: perf >= .5 ? spec.win : spec.lose,
+          text: `完成 ${state.score} / ${spec.target}　·　失手 ${state.wrong} 次`});
+      }
+      function press(b) {
+        if (!b || b.disabled || ended || !menu.hidden || state.t < ready) return;
+        const result = round.input(b.dataset.key,b);
+        judge(result);
+      }
+      function judge(result) {
+        if (result === false) {
+          OM.audio.bad(); state.wrong++; state.t += 2;
+          if (id==='mic') { next(); ready=state.t+.12; }
+          status.textContent = '失手！ −2 秒'; messageUntil = state.t + .65;
+          if (state.t >= duration) finish();
+        } else if (result) {
+          OM.audio.good();
+          if (++state.score === spec.target) {count.textContent='完成 '+state.score+' / '+spec.target; return finish();}
+          next(); ready = state.t + .12;
+          status.textContent = '✓ 搞掂！　' + state.score + ' / ' + spec.target; messageUntil = state.t + .55;
+        } else OM.audio.blip();
+      }
+      board.onclick = e => press(e.target.closest('button'));
+      function key(e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || !menu.hidden || !/^[1-9 ]$/.test(e.key)) return;
+        const b = board.querySelector(`[data-key="${e.key}"]`);
+        if (b) { e.preventDefault(); if (!e.repeat) press(b); }
+      }
+      next();
+      document.addEventListener('keydown',key);
+      const stop = OM.g.loop(dt => {
+        if (ended) return;
+        state.t += dt;
+        clock.textContent = Math.max(0,Math.ceil(duration-state.t));
+        bar.style.width = Math.max(0,100*(1-state.t/duration))+'%';
+        if (state.t >= duration) return finish();
+        if (messageUntil && state.t >= messageUntil) { status.textContent = spec.blurb; messageUntil = 0; }
+        const verdict = round.tick?.(state.t-start);
+        if (typeof verdict === 'boolean') judge(verdict);
+        clock.classList.toggle('urgent',duration-state.t<=5);
+      });
+      return () => { ended = true; stop(); board.onclick = null; document.removeEventListener('keydown',key); };
+    }};
+  }
+})(window.OM);
+
 /* ==== games/lookbusy.js ==== */
 /* MINI GAME 5 — 扮工大師 / Look Busy!
    Stage 1 notice the boss · Stage 2 switch to the right window and type · Stage 3 answer him.
@@ -2950,8 +3404,10 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
         done(r.escaped ? { success: true, escaped: true, title: 'ESCAPED! — 18:00 — ON TIME!', text: '「喂——！你等陣先！我有份 Report……」（lift 門關咗）' }
           : { success: false, escaped: false, reason: r.reason, title: r.reason === 'late' ? '太遲喇……' : '俾黃經理捉到！', text: r.reason === 'late' ? '黃經理收拾好嘢，喺 lift 口撞正你。' : '「喂！你過嚟一陣先！」' });
       }
+      const release = () => { keys.clear(); joy.onpointercancel(); sb.onpointercancel(); };
+      document.addEventListener('officepause',release);
       const stop = OM.g.loop((dt) => { if (over) return; update(dt); if (!over) draw(); });
-      return () => { stop(); view.destroy(); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey); };
+      return () => { stop(); document.removeEventListener('officepause',release); view.destroy(); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey); };
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3024,11 +3480,21 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     coffee: { title: '老細嘅咖啡', body: () => '<p>記住黃經理點咩咖啡，然後<b>憑記憶</b>沖返出嚟。</p><p class="small">第二杯開始，佢會中途改主意。</p>' },
     finalfile: { title: '搵真 Final 版', body: () => '<p>黃經理要<b>一個指定檔案</b>。Drive 入面有十個「最終版」，搵啱嗰個。</p><p class="small">睇清楚版本號、尾綴同埋副檔名。拎錯 −2 秒。</p>' },
   };
-  const WORK_POOLS = { report: ['quickmath', 'stamp', 'finalfile', 'coffee'], email: ['emails', 'quickmath', 'finalfile'], deck: ['stamp', 'coffee', 'finalfile', 'emails'], default: Object.keys(WORK_GAMES) };
-  let lastWorkGame = null;
+  const challenges = Object.entries(OM.officeGames).map(([id, g]) => ({
+    id, title: g.title, blurb: g.blurb, p: diff => ({diff}),
+    body: `<p>${g.body}</p><p class="small">${g.duration} 秒內完成 ${g.target} 次，做到一半就合格。</p>`,
+  }));
+  for (const g of challenges.filter(g => !OM.officeGames[g.id].special)) WORK_GAMES[g.id] = {title:g.title, body:() => g.body};
+
+  const WORK_POOLS = {
+    report: ['quickmath', 'stamp', 'finalfile', 'coffee', 'printer', 'server'],
+    email: ['emails', 'quickmath', 'finalfile', 'phone', 'diary', 'server'],
+    deck: ['stamp', 'coffee', 'finalfile', 'emails', 'printer', 'diary', 'phone'],
+  };
+  const workIds = Object.keys(WORK_GAMES);
   function pickWorkGame(task) {
-    const pool = (WORK_POOLS[task.kind] || WORK_POOLS.default).filter((g) => g !== lastWorkGame);
-    return pool[Math.floor(Math.random() * pool.length)];
+    return OM.g.pick(C.workOptions(workIds, WORK_POOLS[task.kind] || [],
+      st.workHistory || [], st.workCycle || 0));
   }
 
   async function workSession(task, minutes, { location = 'office', overtime = false } = {}) {
@@ -3044,8 +3510,9 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     ]);
     let eff, perf = null;
     if (mode === 'game') {
-      lastWorkGame = game;
-      const r = await ui.runGame(game, { taskName: task.name, kind: task.kind, analysis: st.analysis }, {
+      st.workHistory = [...(st.workHistory || []), game].slice(1 - workIds.length);
+      st.workCycle = ((st.workCycle || 0) + 1) % workIds.length;
+      const r = await ui.runGame(game, { taskName: task.name, kind: task.kind, analysis: st.analysis, ...(OM.officeGames[game] ? {diff: storyDifficulty()} : {}) }, {
         tag: `工作 · 呢局代表最多 ${C.fmtDur(minutes)}`, title: G.title, body: G.body(),
       });
       perf = r.perf;
@@ -3076,7 +3543,9 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     { who: 'keung', text: '「我中咗馬仔，請大家飲奶茶！你要凍定熱？」', opts: [['凍奶茶少甜', { energy: 6, keungRel: 3 }, '肥強記得你嘅口味。'], ['唔使喇，多謝', {}, '肥強：「咁客氣做乜。」']] },
   ];
   async function officeEvent() {
-    const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+    const pool = EVENTS.filter((_,i)=>!(st.lastEvents||[]).includes(i));
+    const ev = OM.g.pick(pool);
+    st.lastEvents=[...(st.lastEvents||[]),EVENTS.indexOf(ev)].slice(-5);
     const pickI = await ui.choose(ev.text, ev.opts.map(([label], i) => ({ label, value: i })), ev.who === 'sys' ? null : ev.who);
     const [, eff, line] = ev.opts[pickI];
     if (eff.money) spend(-eff.money, '夾錢');
@@ -3088,14 +3557,14 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   async function workBlock(endT, { encounter = null } = {}) {
     let encountered = false, evented = false;
     while (st.t < endT - 4 && !st.over) {
-      if (!evented && (log().events.filter((e) => e === 'event').length < 2) && Math.random() < 0.4) {
+      if (endT-st.t>=45 && !evented && (log().events.filter((e) => e === 'event').length < 2) && Math.random() < 0.4) {
         evented = true; log().events.push('event');
         await officeEvent();
         if (st.t >= endT - 4) break;
       }
       const task = C.nextOpenTask(st);
       const opts = [];
-      if (task) opts.push({ label: `做「${task.name}」`, sub: `進度 ${pct(task)}% · 死線 Day ${C.dayOf(task.due)} ${C.fmt(task.due)} 前`, value: 'work' });
+      if (task) opts.push({ label: `做「${task.name}」`, sub: `${task.penalty?.warning?'逾期會收警告 · ':''}進度 ${pct(task)}% · 死線 Day ${C.dayOf(task.due)} ${C.fmt(task.due)} 前`, value: 'work' });
       else opts.push({ label: '執下 file、預備聽日嘅嘢', sub: '真係做緊嘢，不過冇咩新進度', value: 'prep' });
       opts.push({ label: '摸魚：睇片、上網', sub: '精神 +10，但可能俾人捉到', value: 'slack' });
       const choice = await ui.choose(`${C.fmt(st.t)} — ${C.fmt(endT)}：點用呢段時間？`, opts);
@@ -3150,6 +3619,10 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   }
 
   /* ---------------- daily segments ---------------- */
+  function storyDifficulty() {
+    return Math.max(0,Math.min(2,Math.floor(st.day/2)) - Number(st.energy<35||st.warnings>=2));
+  }
+
   async function night(nightIndex) {
     st.bedT = st.t;
     ui.scene('bedroom-night', `${C.fmt(st.t)} 瞓覺`);
@@ -3158,9 +3631,9 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       st.upgrades.repellentNights--;
       await ui.say('sys', '你噴咗蚊怕水。一夜都冇蚊。');
     } else {
-      const r = await ui.runGame('mosquito', { night: nightIndex }, {
+      const r = await ui.runGame('mosquito', { night: Math.min(nightIndex,st.warnings>=2?1:2), duration:nightIndex>=3?18:30 }, {
         tag: '夜晚', title: '拍蚊大作戰',
-        body: '<p>有蚊！撐 <b>30 秒</b>。蚊<b>落咗喺塊面</b>會出紅圈倒數：<b>2 秒內</b>拍走佢。佢會喺你塊面度爬。</p><p class="small">花腳蚊要拍兩下。拍空打中自己塊面 3 次，你會醒晒。</p>',
+        body: `<p>有蚊！撐 <b>${nightIndex>=3?18:30} 秒</b>。蚊<b>落咗喺塊面</b>會出紅圈倒數：<b>2 秒內</b>拍走佢。佢會喺你塊面度爬。</p><p class="small">花腳蚊要拍兩下。拍空打中自己塊面 3 次，你會醒晒。</p>`,
       });
       bitten = !!r.bitten;
     }
@@ -3177,6 +3650,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   }
 
   async function morning() {
+    ui.hud();
     dayStart = JSON.parse(JSON.stringify(st));
     save();
     const dc = S.dayCards[st.day];
@@ -3185,7 +3659,12 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     const lvl = C.sleepLevel(st.sleepScore);
     const sl = C.dayLog(st).sleep;
     await ui.say('sys', `Day ${st.day}，07:00。琴晚瞓咗 ${sl.hours} 個鐘${sl.bitten ? '，仲俾蚊叮咗' : ''}。狀態：${CFG.sleep.levelNames[lvl]}。`);
-    const a = await ui.runGame('alarm', { blurLevel: lvl, smartAlarm: st.upgrades.smartAlarm, diff: Math.min(2, st.day - 1) }, {
+    const delay=Math.max(0,lvl-Number(st.upgrades.smartAlarm))*10;
+    const express=st.day>=4 && await ui.choose('今日點返工？',[
+      {label:'自己起身，逼巴士',sub:'照玩鬧鐘同巴士，慳返車費差額',value:'play'},
+      {label:'預約公司車（$45）',sub:`跳過兩局 · 睡眠影響出門時間，預計 ${C.fmt(C.at(st.day,525+delay))} 到`,value:'ride',disabled:st.money<45,why:'唔夠錢'},
+    ])==='ride';
+    const a = express?{wakeDelay:delay}:await ui.runGame('alarm', { blurLevel: lvl, smartAlarm: st.upgrades.smartAlarm, diff: storyDifficulty() }, {
       tag: '朝早', title: '鬧鐘大作戰',
       body: `<p>搵出響緊嘅鬧鐘，<b>撳住 OFF</b> 一秒。小心唔好撳咗<b>貪睡（SNOOZE）</b>，每次 +10 分鐘。隻貓會撥走個鐘，玩具鐘會扮響。</p><p class="small">瞓得越差，畫面越矇（今日：${CFG.sleep.levelNames[lvl]}${st.upgrades.smartAlarm ? '，智能鬧鐘幫你清楚一級' : ''}）。鬧鐘會震、聲音會由佢嘅方向嚟。「揉眼」可以清楚 1.6 秒，但用 3 秒時間。</p>`,
     });
@@ -3194,7 +3673,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     ui.hud();
     adv(CFG.clock.ready);
     ui.scene('street', `${C.fmt(st.t)} 出門口`);
-    const b = await ui.runGame('bus', { day: st.day, leaveT: C.minuteOf(st.t) }, {
+    const b = express?{success:true}:await ui.runGame('bus', { day: st.day, diff:storyDifficulty(), leaveT: C.minuteOf(st.t) }, {
       tag: '返工路上', title: '逼巴士',
       body: '<p>自動向前跑，<b>只需要左右閃</b>。上面個鐘係真時間：<b>每撞一個人 +1 分鐘</b>。巴士準時開，唔等人。</p><p class="small">手機：左右掃 / 撳左右邊 / 撳 ◀ ▶。電腦：← → 或 A D。紅色「!」= 嗰個人就嚟轉線或者停低。</p>',
     });
@@ -3207,7 +3686,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       taxi = v === 'taxi';
     }
     const { arrive } = C.arrival({ day: st.day, wakeDelay: a.wakeDelay, missedBus: missed, taxi });
-    if (taxi) spend(CFG.prices.taxi, '的士'); else spend(CFG.prices.bus, '巴士');
+    if (express) spend(45,'公司車'); else if (taxi) spend(CFG.prices.taxi, '的士'); else spend(CFG.prices.bus, '巴士');
     st.t = arrive;
     C.dayLog(st).bus = { success: b.success, taxi };
     // clock in
@@ -3376,14 +3855,17 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       body: `<div class="grade ${grade.g}">${grade.g}</div><p class="big">${grade.label}</p><ul class="sum">
           <li><span>返工打卡</span><b>${C.fmt(L.arrive)}${L.lateMin ? `（遲 ${L.lateMin} 分鐘）` : '（準時）'}</b></li>
           <li><span>離開公司</span><b>${leave}${ot ? `（OT ${C.fmtDur(ot)}）` : ''}</b></li>
-          <li><span>今晚瞓得</span><b>${hrs} 個鐘</b></li>
+          ${st.day<7?`<li><span>今晚瞓得</span><b>${hrs} 個鐘</b></li>`:''}
+          <li><span>日薪入帳</span><b>+${currency(L.pay)}</b></li>
+          ${L.bonus?`<li><span>升職獎金</span><b>+${currency(L.bonus)}</b></li>`:''}
+          ${L.caseWin!=null?`<li><span>退款專案</span><b>${L.caseWin?'✓ 過關':'失手'} · 累計 ${st.caseWins}/4</b></li>`:''}
           <li><span>錢</span><b>$${st.money}</b></li>
           <li><span>Boss 信任</span><b>${st.trust}</b></li>
           <li><span>警告</span><b>${st.warnings} / ${CFG.maxWarnings}</b></li>
         </ul>
         ${tasks ? `<h3>工作</h3><ul class="sum">${tasks}</ul>` : ''}
         ${hr ? `<p class="hrmail">${OM.esc(hr)}</p>` : ''}`,
-      button: '瞓覺',
+      button: st.day===7?'睇結局':'瞓覺',
     });
   }
 
@@ -3420,7 +3902,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       { label: '幫佢執 30 分鐘', sub: '用你自己嘅時間', value: 'yes' },
       { label: '「唔好意思，我好忙」', value: 'no' },
     ], 'ling');
-    if (ling === 'yes') { st.flags.lingHelped = true; adv(30); await ui.lines(S.d2.lingYes); }
+    if (ling === 'yes') { st.flags.lingHelped = true; rel('lingRel',15); adv(30); await ui.lines(S.d2.lingYes); }
     else await ui.lines(S.d2.lingNo);
     await workBlock(C.at(2, CFG.clock.lunchStart));
     await lunch('d2');
@@ -3440,8 +3922,8 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       { label: '「拎去睇啦。」', value: 'yes' },
       { label: '「我仲用緊，唔好意思。」', value: 'no' },
     ], 'jason');
-    if (j === 'yes') { st.flags.jasonCopied = true; await ui.lines(S.d2.jasonYes); }
-    else { st.flags.jasonRival = true; await ui.lines(S.d2.jasonNo); }
+    if (j === 'yes') { st.flags.jasonCopied = true; rel('jasonRel',10); await ui.lines(S.d2.jasonYes); }
+    else { st.flags.jasonRival = true; rel('jasonRel',-10); await ui.lines(S.d2.jasonNo); }
     await workBlock(C.at(2, 15 * 60 + 30));
     await workBlock(C.at(2, CFG.clock.assignTime), { encounter: 'always' });
     if (st.over) return;
@@ -3550,13 +4032,157 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       { label: '「唔好意思，我今晚有約，要準時走。」', sub: allDone ? '今日啲嘢已經做晒' : '今日啲嘢未做晒……', value: 'insist' },
     ], 'me');
     if (v === 'neg' && allDone && st.trust >= 50) { await ui.say('wong', '……OK，聽日下晝。'); addTask('late', C.at(4, 15 * 60)); setT(C.at(3, 18 * 60 + 10)); }
-    else if (v === 'jason' && st.trust >= 60) { await ui.lines([['wong', '都啱，Jason 得閒。'], ['sys', '你走得甩。Jason 望住你嘅眼神，有啲唔妥。']]); setT(C.at(3, 18 * 60 + 5)); st.flags.jasonRival = true; }
+    else if (v === 'jason' && st.trust >= 60) { await ui.lines([['wong', '都啱，Jason 得閒。'], ['sys', '你走得甩。Jason 望住你嘅眼神，有啲唔妥。']]); setT(C.at(3, 18 * 60 + 5)); st.flags.jasonRival = true; rel('jasonRel',-10); }
     else if (v === 'insist' && allDone) { await ui.say('wong', '……咁好啦。下次早啲講。'); change([['trust', -4, 'Boss 信任']]); setT(C.at(3, 18 * 60 + 5)); }
     else if (v === 'insist') { await ui.say('wong', '你今日嘅嘢都未做完，仲講有約？'); change([['trust', -10, 'Boss 信任']]); addTask('late', C.at(4, CFG.clock.workStart)); setT(C.at(3, 18 * 60 + 5)); }
     else {
       if (v !== 'accept') await ui.say('wong', '唔好講咁多喇，聽朝 9 點前！');
       addTask('late', C.at(4, CFG.clock.workStart));
     }
+    await afterWork();
+  }
+
+  /* The duplicate refund. One case, four working days. */
+  const {team,ranks,sheet} = OM.career;
+  const rel = (key,n) => change([[key,n,team[key]+' 好感']]);
+  const currency = n => '$'+n.toLocaleString('en-US');
+  function payroll() {
+    const pay = ranks[st.rank][1]/22;
+    st.money+=pay; log().pay=pay; ui.hud();
+  }
+  async function appraisal() {
+    const r=OM.career.review(st);
+    st.reviews.push(r);
+    st.rank=r.to;
+    const up=r.to>r.from, [job,salary]=ranks[r.to];
+    const bonus=up?salary-ranks[r.from][1]:0;
+    st.money+=bonus; log().bonus=bonus; ui.hud();
+    ui.scene('home','人事部視像通話');
+    await ui.say('hr',up ? '恭喜！個新職位嘅工作範圍？同以前一樣，再加埋你上一級嗰份。' :
+      st.warnings>=2 ? '有兩次警告，今輪升職要暫緩。' : '今次未夠分。睇吓邊欄失分最多，嗰度就係我哋口中嘅「發展空間」。');
+    await ui.card({title:up?'升職喇！':'今輪留任',tone:up?'win review':'review',
+      body:`<div class="rating"><b>${r.score}</b> / 100　·　Day ${st.day} 評核</div>
+      <h3>${job}　${currency(salary)}／月</h3>
+      <p>${up?`加薪 ${currency(bonus)}，即派同額獎金。新日薪 ${currency(salary/22)}。`:'月薪維持不變。'}</p>
+      <ul class="sum">${r.factors.map(([k,v,m])=>`<li><span>${k}</span><b>${v} / ${m}</b></li>`).join('')}
+      <li><span>警告 ×10、逾期 ×2</span><b>−${r.penalty}</b></li></ul>
+      <p class="small">今輪要 ${r.required} 分，警告少過兩次。每輪最多升一級。${st.day===4?'Day 7 再評，'+(up?'83 分升 Senior Analyst。':'70 分升 Analyst。'):''}</p>`,
+      button:st.day===4?'簽收評核表':'睇今日總結'});
+  }
+
+  async function caseLunch() {
+    setT(C.at(st.day,720));
+    ui.scene('pantry','12:00 茶水間');
+    const chat={
+      mayRel:['你留意吓張單右下角。兩筆退款，係同一個客戶編號。','我將所有公式鎖咗，今次黃生唔可以用滑鼠改業績。','你估 Jason 會唔會嚟幫手？我買多咗個飯。','你講數字，我講點解。唔好又一個人頂晒。'],
+      keungRel:['影印機記低晒邊個印過嘢。估唔到佢係全公司最可靠嗰個。','我搵到個紙箱，寫住「唔好掉」。全公司得呢箱未掉。','我陪你落貨倉。架𨋢一超重，你就扮唔識我。','我幫你試過支咪。收音好到隔籬食薯片都聽到。'],
+      jasonRel:['我張名片印住「策略」。即係冇人知我做咩。','我驚過唔到試用期，先至成日搶住喺會議講嘢。','我留咗客戶嗰封原裝電郵。聽日畀你睇。','我寫咗張講稿，第一句係「我哋」。唔慣，練緊。'],
+      lingRel:['我嗰張更正單俾人退咗三次。理由係「字體太大」。','兩張單都有我簽名。一張簽收，一張取消。','如果我唔出聲，佢哋會當我認咗。聽日我想自己講。','今日我會坐前排。你見到我擰頭，就唔好撳下一頁。'],
+    };
+    const k=await ui.choose('帶咗飯。今日同邊個坐？',[
+      ...Object.entries(team).map(([value,name])=>({value,label:'同 '+name+' 食飯',sub:`好感 ${st[value]} → ${Math.min(100,st[value]+10)}　·　精神 +5`})),
+      {label:'自己去天台透氣',value:'rest',sub:'精神 +18'},
+    ]);
+    if(k==='rest') change([['energy',18,'精神']]);
+    else {
+      await ui.say(k.replace('Rel',''),chat[k][st.day-4]);
+      rel(k,10); change([['energy',5,'精神']]);
+    }
+    setT(C.at(st.day,780)); ui.scene('office','13:00 退款專案');
+  }
+
+  async function incident(id,ally,yes,no) {
+    const g=challenges.find(x=>x.id===id);
+    const help=st[ally]>=35;
+    if(help) await ui.say(ally.replace('Rel',''), {
+      cc:'我幫你分好通訊錄，寄之前睇多眼。',receipts:'我將啲同款單釘埋咗，試吓而家搵。',liftload:'重嗰兩箱交畀我。你負責其餘嗰啲。',mic:'我幫你拖慢個會。你睇清楚先開咪。'
+    }[id]);
+    const diff=help?0:st.day===7?2:1;
+    const r=await ui.runGame(id,{diff},{tag:`專案 · ${['易','中','難'][diff]} ${help?'／ '+team[ally]+' 幫手':''}`,title:g.title,body:g.body});
+    if (r.success) { st.caseWins++; rel(ally,5); await ui.say('sys',yes); }
+    else {
+      await ui.say('sys',no);
+      const fix=await ui.choose('想唔想補救？',[
+        {label:'自己執手尾',sub:'用 45 分鐘，保住信任',value:'fix'},
+        {label:'等黃生處理',sub:'Boss 信任 −5',value:'boss'},
+      ]);
+      if(fix==='fix') adv(45); else change([['trust',-5,'Boss 信任']]);
+    }
+    log().caseWin=!!r.success;
+  }
+
+  async function day4() {
+    await ui.lines([['wong','有個客話收咗兩次八千蚊退款。佢仲問我哋有冇第三次。'],
+      ['may','兩張單，一個編號。你睇吓份分析最尾嗰行。'],
+      ['jason',st.flags.jasonCopied?'嗰份分析我借過嚟用……但係個八千唔係我加㗎。':st.flags.jasonRival?'我知你防住我。不如我哋今次對清楚邊個改過份表？':'我收到個附件，入面有兩個同名嘅分頁。']]);
+    const v=await ui.choose('黃生追問份表邊個做。',[
+      {label:'攤開版本紀錄，一齊署名',sub:'Jason +15　·　用 30 分鐘',value:'share'},
+      {label:'交原檔，要求單獨署名',sub:'Jason −10　·　信任 +4',value:'solo'},
+    ]);
+    st.flags.shared=v==='share';
+    if(st.flags.shared){rel('jasonRel',15);adv(30);await ui.say('jason','你真係寫埋我個名？好，原始郵件我會留底。');}
+    else {rel('jasonRel',-10);change([['trust',4,'Boss 信任']]);await ui.say('jason','好呀。咁下次你自己同客解釋。');}
+  }
+  async function day5() {
+    await ui.lines([['ling',st.flags.lingHelped?'上次你陪我執嗰疊文件，入面有張取消單。':'我搵返張取消單，但會計話收唔到正本。'],
+      ['wong','咁咪寫「文員輸入錯誤」囉。唔使開多個會。'],['ling','我個名喺下面，唔代表個掣係我撳㗎。']]);
+    st.flags.defended=await ui.choose('會議紀錄點寫？',[
+      {label:'附上取消單，要求查清楚',sub:'阿 Ling +15　·　信任 −3',value:'proof'},
+      {label:'照黃生口述打出嚟',sub:'阿 Ling −12　·　信任 +5',value:'sign'},
+    ])==='proof';
+    rel('lingRel',st.flags.defended?15:-12);change([['trust',st.flags.defended?-3:5,'Boss 信任']]);
+    await ui.say('ling',st.flags.defended?'多謝。張正本，等我自己搵返出嚟。':'唔使幫我打埋辭職信，我自己識。');
+  }
+  async function day6() {
+    await ui.lines([['keung','倉入面有兩箱舊單。貨𨋢四點停，黃生話五點先批搬運費。'],
+      ['may','我知點解張單出兩次。個系統凌晨重試，冇檢查上次成功咗未。'],
+      ['wong',st.rank?'你升咗職，自己決定點分工。':'邊個搞掂呢單，我就提名邊個。']]);
+    const v=await ui.choose('下晝邊個做咩？',[
+      {label:'陪肥強落倉，May 寫修正方案',sub:'肥強 +15　·　May +5　·　用 45 分鐘',value:'pair'},
+      {label:'留低同 May 試程式，肥強搬箱',sub:'May +15　·　肥強 −5　·　用 15 分鐘',value:'test'},
+      ...(st.rank?[{label:'簽搬運費，安排兩人同行',sub:'Analyst 權限　·　肥強 +10　·　May +10',value:'budget'}]:[]),
+    ]);
+    st.flags.plan=v;
+    rel('keungRel',v==='pair'?15:v==='test'?-5:10);rel('mayRel',v==='pair'?5:v==='test'?15:10);
+    adv(v==='pair'?45:v==='test'?15:0);
+    await ui.say('keung',v==='budget'?'終於有人識用公司啲錢。':v==='pair'?'等陣行左邊，右邊嗰箱係聖誕樹。':'收工之前記住落嚟接我。');
+  }
+  async function day7() {
+    await ui.lines([['wong','客人四點上線。如果佢問點解退多次，你就話係會員優惠。'],
+      ['may',st.mayRel>=35?'我試咗三次，修正之後冇再重複過。我可以做證。':'我交咗測試表。你自己決定講幾多。'],
+      ['jason',st.jasonRel>=35?'搵到第一封電郵。黃生叫人手再過一次數。我轉寄畀你。':'我份簡報冇提人手過數。你要改，自己同黃生講。'],
+      ['ling',st.flags.defended?'上次你幫我寫清楚，今次我幫你講清楚。':'份會議紀錄仲寫住係我錯。今日可唔可以改返？']]);
+    const proof=st.jasonRel>=35||st.lingRel>=35||st.caseWins>=2;
+    const v=await ui.choose('最後一頁，點樣交代？',[
+      {label:'公開兩次過數紀錄，全組署名',sub:proof?'有證據　·　信任 +6　·　阿 Ling +10':'證據未齊　·　用 60 分鐘核實　·　阿 Ling +10',value:'truth'},
+      {label:'用黃生嘅「會員優惠」版本',sub:'信任 +8　·　May、阿 Ling 各 −15',value:'spin'},
+      {label:'同 Jason 聯名更正，請佢主講',sub:'信任 +4　·　Jason +10',value:'joint',disabled:st.jasonRel<35,why:'Jason 好感要有 35'},
+    ]);
+    st.flags.verdict=v;
+    if(v==='truth'){if(proof) change([['trust',6,'Boss 信任']]);else adv(60);rel('lingRel',10);rel('mayRel',5);}
+    else if(v==='spin'){change([['trust',8,'Boss 信任']]);rel('mayRel',-15);rel('lingRel',-15);}
+    else {rel('jasonRel',10);change([['trust',4,'Boss 信任']]);}
+  }
+
+  async function caseDay() {
+    await resolveDue(); if(st.over) return;
+    const i=st.day-4, at=m=>C.at(st.day,m);
+    const task=addTask(['audit','trace','repair','pitch'][i],at(1080));
+    if(st.rank) task.hours-=.5;
+    await ui.say('sys',`今日要交「${task.name}」，18:00 前，預計 ${C.fmtDur(task.hours*60)}。${st.rank?'升職後有人分擔咗半個鐘。':''}${task.penalty.warning?'遲交會收警告。':''}`);
+    await [day4,day5,day6,day7][i]();
+    await workBlock(at(720));
+    await caseLunch();
+    if(i===3) await workBlock(at(960));
+    ui.scene('office',i===3?'16:00 客戶會議':'13:00 退款專案');
+    await incident(...[
+      ['cc','mayRel','通訊錄乾乾淨淨。May 搵到兩封過數通知。','客戶收到內部草稿，仲覆咗句「加油」。'],
+      ['receipts','lingRel','正副本齊晒。取消單上面個時間早過第二次過數。','正本同副本撈亂晒，會計叫你填補領表。'],
+      ['liftload','keungRel','最後一箱有張批核單。系統重試之前，黃生已經叫人手過數。','超重響鐘。黃生落嚟幫手，第一樣搬走自己張批核單。'],
+      ['mic','jasonRel','客戶聽晒成段解釋，要求你哋白紙黑字確認。','客戶：「我聽到你哋話會員優惠嗰句喎。」'],
+    ][i]);
+    if(i===3) await ui.say('wong',st.flags.verdict==='spin'?'佢話想每個月都做會員。你幫我諗諗點覆。':'好，今次我自己簽返張更正單。');
+    await workBlock(at(1075),{encounter:i===1?'random':null});
     await afterWork();
   }
 
@@ -3570,9 +4196,13 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   function epilogue() {
     const E = S.epilogue, f = st.flags, out = [];
     if (st.stats.escapes) out.push(E.escaped);
-    if (f.jasonCopied) out.push(E.jasonCopied); else if (f.jasonRival || f.jasonRival === undefined && f.jasonDelegated) out.push(E.jasonRival);
-    if (st.mayRel >= 40) out.push(E.may);
-    if (f.lingHelped) out.push(E.ling);
+    out.push(f.verdict==='spin'?'客戶將「會員優惠」封信放上網。星期一，八十六個人申請做會員。':
+      f.verdict==='joint'?'客人收到聯名更正信。Jason 第一次喺電郵入面將你個名排先。':
+      '更正信公開咗兩次過數嘅時間。黃生批准咗新程序，以後要兩個人簽名。');
+    out.push(st.jasonRel>=35?'Jason 將共用檔案改名做「我哋嘅分析」。':'Jason 喺自己部機開咗個新 folder，叫「真正嘅分析」。');
+    out.push(st.keungRel>=35?'肥強將貨倉後門鎖匙交畀你，話嗰度直通巴士站。':'肥強收埋咗條放工捷徑，下次要靠自己。');
+    out.push(st.mayRel>=35?E.may:'May 轉咗去隔籬組食晏，留低一張對數清單。');
+    out.push(st.lingRel>=35?E.ling:'阿 Ling 以後每封電郵都會密件副本寄畀自己。');
     if (st.warnings >= 2) out.push(E.warned);
     if (st.stats.otMinutes >= 300) out.push(E.otKing);
     out.push(E.teaser);
@@ -3583,21 +4213,22 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     const s = st.stats;
     const title = s.otMinutes === 0 && s.escapes ? '準時放工之神' : s.otMinutes >= 300 ? '公司嘅免費勞工' : s.escapes ? '逃脫新手' : '辦公室生還者';
     const pending = C.openTasks(st);
+    const result = st.rank===2?'連升兩級':st.rank===1?'升咗職':'保住份工';
     await ui.card({
-      title: `第一章完：「${title}」`,
-      body: `<ul class="sum">
+      title: `七日結局：「${title}」`,
+      body: `<div class="rating">${result}　·　${ranks[st.rank][0]}</div><ul class="sum">
           <li><span>總 OT</span><b>${C.fmtDur(s.otMinutes)}</b></li>
-          <li><span>遲到日數</span><b>${s.lateDays} / 3</b></li>
+          <li><span>遲到日數</span><b>${s.lateDays} / 7</b></li>
           <li><span>準時放工</span><b>${s.onTimeLeaves} 次</b></li>
           <li><span>逃脫 / 被捉</span><b>${s.escapes} / ${s.caught}</b></li>
           <li><span>準時交嘅工作</span><b>${s.tasksOnTime} 份</b></li>
           <li><span>Boss 信任</span><b>${st.trust}</b></li>
-          <li><span>May / 肥強</span><b>${st.mayRel} / ${st.keungRel}</b></li>
+          <li><span>評核分數</span><b>${st.reviews.map(r=>r.score).join(' → ')}</b></li>
           <li><span>錢</span><b>$${st.money}</b></li>
         </ul>
         <h3>後來……</h3><ul class="epi">${epilogue().map((l) => `<li>${OM.esc(l)}</li>`).join('')}</ul>
         ${pending.length ? `<p class="small">仲未做完：${pending.map((t) => OM.esc(t.name)).join('、')}。逃得甩放工，唔代表唔使做。</p>` : ''}
-        <p class="small">原型到此為止。Day 4 之後嘅開放式玩法、升職同管理層係下一個里程碑。</p>`,
+        ${sheet(st)}`,
       button: '返主畫面',
       tone: 'win',
     });
@@ -3617,11 +4248,15 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
       if (st.over) break;
       if (st.day === 1) await day1();
       else if (st.day === 2) await day2();
-      else await day3();
+      else if (st.day===3) await day3();
+      else await caseDay();
       if (st.over) break;
-      await evening();
+      payroll();
+      if(st.day===4 || st.day===7) await appraisal();
+      if(st.day<7) await evening();
+      else { ui.scene('home','收工喇'); spend(CFG.prices.dinner,'晚飯'); adv(30); }
       await endOfDay();
-      if (st.day >= 3) { st.over = 'chapter'; break; }
+      if (st.day >= 7) { st.over = 'chapter'; break; }
       await night(st.day);
     }
     if (st.over === 'fired') await fired();
@@ -3636,13 +4271,15 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     ui.state = null;
     document.querySelector('#scene').dataset.name = '';
     ui.scene('title', '');
+    document.querySelector('#scene').insertAdjacentHTML('beforeend',
+      '<div class="crew">'+['keung','may','me','ling','jason'].map(id=>OM.art.bust(id)).join('')+'</div>');
     document.body.classList.add('at-title');
     const saved = loadSave();
     const opts = [
-      { label: '新事業：由 Junior 開始', sub: 'Day 1–3 故事模式', value: 'new' },
+      { label: '新事業：由 Junior 開始', sub: 'Day 1–7 故事模式 · 兩次升職評核', value: 'new' },
       { label: '小遊戲挑戰', sub: `淨係玩小遊戲 · ${ARCADE.length} 個遊戲 · 易 / 中 / 難`, value: 'arcade' },
     ];
-    if (saved && saved.day >= 1 && saved.day <= 3 && !saved.over) opts.push({ label: `繼續：由 Day ${saved.day} 朝早重新開始`, sub: '用嗰日起身嗰陣嘅狀態', value: 'cont' });
+    if (saved && saved.day >= 1 && saved.day <= 7 && !saved.over) opts.push({ label: `繼續：由 Day ${saved.day} 朝早重新開始`, sub: '用嗰日起身嗰陣嘅狀態', value: 'cont' });
     const v = await ui.choose('放工大作戰', opts);
     document.body.classList.remove('at-title');
     OM.audio.unlock();
@@ -3660,6 +4297,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     { id: 'stamp', title: '蓋印大作戰', blurb: '只蓋「請批核」', p: (d) => ({ target: [8, 10, 12][d] }), body: '<p>文件行入黃色框先蓋印，<b>只蓋「請批核」</b>。越嚟越快。</p>' },
     { id: 'coffee', title: '老細嘅咖啡', blurb: '憑記憶沖咖啡', p: (d) => ({ target: [11, 14, 17][d] }), body: '<p>記住黃經理點咩，憑記憶沖返出嚟。佢會中途改主意。</p>' },
     { id: 'finalfile', title: '搵真 Final 版', blurb: '十個最終版，得一個係真', p: (d) => ({ diff: d }), body: '<p>喺一堆「最終版」入面搵出黃經理要嗰個。拎錯 −2 秒。</p>' },
+    ...challenges,
     { id: 'meeting', title: '會議唔好瞓', blurb: '掐自己、點頭、記關鍵字', p: (d) => ({ diff: d }), body: '<p>撳「掐自己」保持清醒，但佢望住你唔好掐。佢望過嚟就「點頭」。有突擊問答。</p>' },
     { id: 'seat', title: '茶餐廳搶位', blurb: '午飯時間搶位', p: (d) => ({ diff: d }), body: '<p>見到空位即刻撳。唔好撳紙巾霸位，唔好同老細搭枱。</p>' },
     { id: 'lookbusy', title: '扮工大師', blurb: '老細行埋嚟，快啲扮工', p: (d) => ({ slacking: true, taskName: '季度報告', progressPct: 60, onTrack: true, knowsNumbers: d === 0, mayWarn: d === 0, react: [4.5, 3.6, 2.6][d] }), body: '<p>你喺度摸魚。一聽到腳步聲就轉去 Excel，打幾個數，然後答黃經理。</p>' },
@@ -3703,6 +4341,7 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   }
 
   function begin(state) {
+    OM.career.init(state);
     st = state; dayStart = null;
     OM.debug.state = st;
     ui.state = st;
@@ -3719,21 +4358,49 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
     title();
   }
 
-  /* in-game menu: continue / restart today / new game / back to title */
+  // Both the staff sheet and menu suspend the same game, including Arcade.
+  const menu = () => document.querySelector('#menu');
+  let oldFocus;
+  function modal(html) {
+    const m=menu();
+    if(m.hidden) oldFocus=document.activeElement;
+    m.innerHTML=`<div class="card" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+    m.hidden=false;
+    document.body.classList.add('paused');
+    document.querySelectorAll('#dlg,#overlay').forEach(e=>e.inert=true);
+    document.dispatchEvent(new Event('officepause'));
+    OM.audio.pause(true);
+    m.querySelector('.card').focus({preventScroll:true});
+  }
+  function closeMenu(){
+    menu().hidden=true;
+    document.body.classList.remove('paused');
+    document.querySelectorAll('#dlg,#overlay').forEach(e=>e.inert=false);
+    oldFocus?.focus({preventScroll:true});
+    OM.audio.pause(false);
+  }
   function openMenu() {
-    const m = document.querySelector('#menu');
-    if (!st) return;
-    m.innerHTML = `<div class="card"><h2>暫停</h2>
-      <div class="opts">
-        <button class="opt" data-a="close"><span class="l">繼續玩</span></button>
-        <button class="opt" data-a="day"><span class="l">重新開始今日<small>${dayStart ? `返去 Day ${dayStart.day} 朝早 07:00` : '由頭開始'}</small></span></button>
+    const arcadeMode = document.body.classList.contains('in-arcade');
+    if (!st && !arcadeMode) return;
+    modal(`<h2>暫停</h2><div class="opts">
+      <button class="opt" data-a="close"><span class="l">繼續玩</span></button>
+      ${arcadeMode?'':`
+        <button class="opt" data-a="day"><span class="l">重新開始今日<small>${dayStart ? '返去 Day '+dayStart.day+' 朝早 07:00' : '由頭開始'}</small></span></button>
         <button class="opt" data-a="new"><span class="l">新遊戲<small>由入職前夜開始</small></span></button>
-        <button class="opt" data-a="title"><span class="l">離開，返主畫面<small>可以之後「繼續」今日</small></span></button>
-      </div></div>`;
-    m.hidden = false;
-    m.querySelectorAll('.opt').forEach((b) => {
-      b.onclick = () => { m.hidden = true; const a = b.dataset.a; if (a !== 'close') ui.abort(a); };
+        <button class="opt" data-a="title"><span class="l">離開，返主畫面<small>${dayStart?'可以之後「繼續」今日':'第一朝起身先會存檔'}</small></span></button>`}
+      </div>`);
+    menu().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      closeMenu();
+      if(b.dataset.a!=='close') ui.abort(b.dataset.a);
     });
+  }
+  function showCareer(){
+    if(!st) return;
+    modal(`<h2>職涯 · Day ${st.day} / 7</h2>${sheet(st)}
+      <p class="small">評核：準時交嘢 40 · 信任 20 · 準時返工 15 · 人緣 12 · 專案 13。每次警告扣 10，逾期扣 2。兩次警告暫停升職。</p>
+      <p class="small">70 分升 Analyst，83 分升 Senior。每次升一級。升職即派月薪差額做獎金，翌日新日薪生效。</p>
+      <h3>待辦工作</h3>${ui.tasksPanel()}<button class="btn primary" id="tp-close">繼續玩</button>`);
+    menu().querySelector('#tp-close').onclick=closeMenu;
   }
 
   OM.main = { title, openMenu, get state() { return st; } };
@@ -3742,19 +4409,22 @@ body.in-arcade .line.ask p{font-size:22px;font-weight:900}
   document.addEventListener('DOMContentLoaded', () => {
     ui.fitHud();
     document.querySelector('#mute').onclick = (e) => { const m = OM.audio.toggleMute(); e.currentTarget.textContent = m ? '開聲' : '靜音'; e.currentTarget.setAttribute('aria-pressed', m); };
-    document.querySelector('#hud-tasks').onclick = () => { if (st) ui.toastPanel(); };
+    document.querySelector('#hud-tasks').onclick = showCareer;
     document.querySelector('#hud-menu').onclick = openMenu;
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.querySelector('#menu'); if (!m.hidden) m.hidden = true; else openMenu(); } });
+    window.addEventListener('keydown', e=>{
+      if(e.key==='Escape'){
+        e.preventDefault(); e.stopImmediatePropagation();
+        if(!e.repeat) menu().hidden ? openMenu() : closeMenu();
+      } else if(!menu().hidden) {
+        e.stopImmediatePropagation();
+        if(e.key!=='Tab' && !(menu().contains(e.target) && e.target.tagName==='BUTTON')) e.preventDefault();
+      }
+    },true);
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden && menu().hidden && document.querySelector('#overlay').dataset.game==='1') openMenu();
+    });
     title();
   });
-
-  ui.toastPanel = () => {
-    const p = document.querySelector('#taskpanel');
-    if (!p.hidden) { p.hidden = true; return; }
-    p.innerHTML = `<h3>待辦工作</h3>${ui.tasksPanel()}<button class="btn small" id="tp-close">收埋</button>`;
-    p.hidden = false;
-    p.querySelector('#tp-close').onclick = () => { p.hidden = true; };
-  };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>

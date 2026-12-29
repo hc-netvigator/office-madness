@@ -8,6 +8,8 @@
   /* what a forfeited mini game counts as */
   const FORFEIT = {
     mosquito: { bitten: true }, alarm: { wakeDelay: 20, snoozes: 0 }, bus: { hits: 0 },
+    cc: { perf:0 }, receipts: { perf:0 }, liftload: { perf:0 }, mic: { perf:0 },
+    printer: { perf: 0 }, phone: { perf: 0 }, diary: { perf: 0 }, server: { perf: 0 },
     quickmath: { perf: 0 }, emails: { perf: 0 }, stamp: { perf: 0 }, coffee: { perf: 0 }, finalfile: { perf: 0 }, seat: { perf: 0 }, meeting: { perf: 0, asleep: true },
     lookbusy: { outcome: 'fail', trust: -6, extra: 1, deadlineEarlier: false, appearance: 'caught', line: '' },
     escape: { escaped: false, reason: 'seen' },
@@ -53,7 +55,7 @@
     /* resolve the current prompt (used by clicks and by tests) */
     answer(v) {
       const p = this.pending;
-      if (!p) return false;
+      if (!p || p.type==='playing') return false;
       if (p.type === 'choose') {
         let opt = typeof v === 'number' ? p.opts[v] : p.opts.find((o) => o.label === v || o.value === v || (typeof v === 'string' && o.label.includes(v)));
         if (!opt || opt.disabled) return false;
@@ -79,8 +81,13 @@
       $('#hud-warn').dataset.n = s.warnings;
       const clock = document.querySelector('#scene .wallclock');
       if (clock) clock.textContent = C.fmt(s.t);
+      const week = $('#week');
+      if(week.dataset.day!==String(s.day)) {
+        week.dataset.day=s.day;
+        week.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i+1===s.day?'today':i<s.day?'past':''}"></i>`).join('');
+      }
       const open = C.openTasks(s);
-      $('#hud-tasks').textContent = open.length ? `待辦 ${open.length}` : '待辦 0';
+      $('#hud-tasks').textContent = open.length ? `職涯 · ${open.length}` : '職涯';
     },
 
     scene(name, caption) {
@@ -92,7 +99,7 @@
 
     showBust(who) {
       const b = $('#bust');
-      if (!who || !OM.art.bust(who)) { b.innerHTML = ''; b.className = ''; return; }
+      if (!who || !OM.art.bust(who)) { delete b.dataset.who; b.innerHTML = ''; b.className = ''; return; }
       if (b.dataset.who !== who) { b.innerHTML = OM.art.bust(who); b.dataset.who = who; b.className = 'in'; }
     },
 
@@ -114,6 +121,7 @@
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
         this.showBust(sp ? who : null);
+        $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ${sp ? '' : 'narr'}" data-testid="say">
             ${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}
@@ -137,6 +145,7 @@
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
         this.showBust(sp ? who : null);
+        $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ask">${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}<p>${esc(prompt)}</p></div>
           <div class="opts">${opts.map((o, i) => `
@@ -158,7 +167,7 @@
           <button class="btn primary" id="card-ok">${esc(button)}</button></div>`;
         const done = () => { ov.hidden = true; ov.innerHTML = ''; resolve(); };
         $('#card-ok').onclick = () => this.answer();
-        $('#card-ok').focus();
+        $('#card-ok').focus({preventScroll:true});
         this._wait({ type: 'card', title, resolve: done, reject });
       });
     },
@@ -180,7 +189,7 @@
 
     tasksPanel() {
       const s = this.state, C = OM.core;
-      const rows = s.tasks.filter((t) => !t.resolved || t.doneAt).slice(-6).map((t) => {
+      const rows = C.openTasks(s).map((t) => {
         const pct = Math.round(Math.min(1, t.progress / t.hours) * 100);
         const st = t.doneAt != null ? (C.isOnTime(t.doneAt, t.due) ? '已完成' : '遲咗完成') : (s.t >= t.due ? '過咗死線' : '進行中');
         return `<li><div><b>${esc(t.name)}</b><small>死線：Day ${C.dayOf(t.due)} ${C.fmt(t.due)} 前 · ${st}</small></div>
@@ -204,6 +213,7 @@
         const launch = () => {
           finished = false;
           const body = $('#g-body');
+          body.inert=false;
           body.innerHTML = '';
           let cleanup = null;
           const done = (result) => {
@@ -212,6 +222,7 @@
             this._gameCleanup = null;
             OM.audio.buzzStop();
             result.success ? OM.audio.win() : OM.audio.lose();
+            body.inert=true;
             const banner = document.createElement('div');
             banner.className = 'banner ' + (result.success ? 'ok' : 'ko');
             banner.innerHTML = `<h3>${esc(result.title)}</h3>${result.text ? `<p>${esc(result.text)}</p>` : ''}
@@ -225,6 +236,7 @@
           cleanup = OM.games[name].start(body, params, done) || null;
           this._gameCleanup = cleanup;
           this.activeGame = { name, params, done };
+          this._wait({type:"playing", reject});
         };
         const start = () => {
           this.pending = null;

@@ -138,7 +138,9 @@
         else { delay += 15; title = '鬧鐘自己停咗……'; text = `你瞓過籠，遲咗 ${delay} 分鐘起身。`; }
         done({ success, wakeDelay: delay, snoozes: st.snoozes, how, title, text });
       }
-      return () => stop();
+      const release = () => { if(st.holding) st.offBtn.onpointercancel(); };
+      document.addEventListener('officepause',release);
+      return () => { stop(); document.removeEventListener('officepause',release); };
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

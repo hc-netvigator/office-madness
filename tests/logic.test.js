@@ -1,7 +1,7 @@
 /* Node unit tests for pure rules. Run: node tests/logic.test.js */
 const path = require('path');
 const src = (f) => path.join(__dirname, '..', 'src', f);
-['config.js', 'core.js', 'games/bus.js', 'games/lookbusy.js', 'games/escape.js'].forEach((f) => require(src(f)));
+['config.js', 'core.js', 'career.js', 'games/bus.js', 'games/lookbusy.js', 'games/escape.js'].forEach((f) => require(src(f)));
 const OM = globalThis.OM, C = OM.core, CFG = OM.CONFIG;
 
 let pass = 0, fail = 0;
@@ -10,6 +10,41 @@ function t(name, fn) {
 }
 const eq = (a, b, m = '') => { if (a !== b) throw new Error(`${m} expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
 const ok = (v, m = 'expected truthy') => { if (!v) throw new Error(m); };
+
+t('Every work cycle uses all nine games and spaces repeats across cycles', () => {
+  const ids = Array.from({length:9}, (_,i)=>i);
+  const history = [];
+  for (let i=0; i<900; i++) {
+    const pool = C.workOptions(ids, [0,1,2], history.slice(-8), i%9);
+    ok(pool.length);
+    const id = pool[Math.floor(Math.random()*pool.length)];
+    ok(!history.slice(-3).includes(id));
+    history.push(id);
+    if (i%9 === 8) eq(new Set(history.slice(-9)).size,9);
+  }
+});
+
+t('A legacy checkpoint uses existing favours without resetting money',()=>{
+  const s=C.newState();s.money=17;s.flags={lingHelped:true,jasonRival:true};
+  OM.career.init(s);eq(s.lingRel,35);eq(s.jasonRel,10);eq(s.money,17);
+  s.jasonRel=50;OM.career.init(s);eq(s.jasonRel,50);
+});
+t('Review thresholds, missed promotion recovery and warning cap',()=>{
+  const s=C.newState(); OM.career.init(s);
+  s.day=4;s.merit=60;s.trust=75;
+  eq(OM.career.review(s).score,70);eq(OM.career.review(s).to,1);
+  s.trust=70;eq(OM.career.review(s).to,0);
+  s.day=7;s.merit=90;s.trust=75;s.caseWins=4;
+  eq(OM.career.review(s).to,1);s.rank=1;
+  eq(OM.career.review(s).score,83);eq(OM.career.review(s).to,2);
+  s.trust=100;Object.keys(OM.career.team).forEach(k=>s[k]=35);eq(OM.career.review(s).score,100);
+  s.rank=0;s.warnings=2;eq(OM.career.review(s).to,0);
+});
+t('Relationship bounds and penalty floor',()=>{
+  const s=C.newState();OM.career.init(s);
+  for(const k of Object.keys(OM.career.team)){C.adjust(s,k,200);eq(s[k],100);C.adjust(s,k,-200);eq(s[k],0);}
+  s.stats.tasksLate=30;eq(OM.career.review(s).score,0);
+});
 
 console.log('Clock & deadlines');
 t('fmt formats absolute minutes', () => { eq(C.fmt(C.at(2, 9 * 60 + 5)), '09:05'); eq(C.fmt(C.at(1, 25 * 60)), '01:00'); });
