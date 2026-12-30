@@ -1,8 +1,20 @@
-# 放工大作戰 · Office Madness v0.5
+# 放工大作戰 · Office Madness — RPG Edition v0.6.1
 
 Open `docs/index.html` in a modern browser. This is a seven-workday Cantonese office comedy with 20 standalone Arcade challenges. All game code, illustrations and synthesized sound effects are embedded. Google Fonts are optional.
 
+## RPG Edition
+- The seven-day career is playable as a walkable pixel-art office, with interactive desks, autonomous coworkers, pantry, home, outdoor and meeting scenes. Use WASD or arrow keys, click/tap the floor, or use the mobile direction pad. Press E or tap the interaction button near a colleague/object. Direct action shortcuts also move the character to the action.
+- Open **狀態 / Status** (I on keyboard) to see all attributes, XP, level, energy, sleep, cash, trust, warnings, relationships, promotion details, equipment and current quests. Each 100 XP grants a level and 2 skill points. Each point trains an attribute by 5, up to 100.
+- Skills have in-game effects: Analysis & Focus improve work efficiency; Analysis 30 unlocks the existing hints; Communication increases positive relationship gains; Stamina reduces work energy cost; Composure increases the boss-check reaction window. Earn XP from completed tasks, successful work/office mini-games, meetings with colleagues, case wins, courses and escape. Repeated activities have daily limits, and arcade games do not grant career XP.
+- Optional 45-minute focus sprints and the once-daily pantry break create meaningful time management choices. Dialogue and choices remain in the original Cantonese comedy style; Desktop has a large side-by-side map and dialogue panel, mobile keeps the portrait layout.
+- Local save migration preserves existing character data and relationships. Morning checkpoints remain the save boundary; reloading/restarting a day returns XP and attributes to that morning, together with other progress.
+- This is a separate preview branch/copy; the live GitHub Pages version and original local work have not been overwritten.
+
 ## Play
+
+逼巴士 · 天橋障礙賽 is a 12-jump race to a double-decker bus. Use the left thumbstick with the jump button, or WASD / arrows and Space. Green flags save position, purple platforms move, and orange platforms collapse. Falls return you to the last flag while time keeps running. Easy, Medium and Hard allow 45, 36 and 29 seconds. The new course has separate Arcade stars from the old lane runner.
+
+In 鬧鐘大作戰, find the vibrating clock and tap 停針 or press Space as the red hand crosses the green arc. Each hit reverses and accelerates the hand and shrinks the arc. Easy requires 2 hits in 22 seconds, Medium 3 in 18, and Hard 4 in 15. Each miss costs 2 seconds and Hard removes one hit. The smart alarm widens the arc. Snoozing adds 10 in-game minutes and resets the dial.
 
 - Pick 新事業 to start a career or 小遊戲挑戰 to practise on 易, 中 or 難. Arcade stars are stored per game and difficulty.
 - Use 職涯 to see your job, salary, colleagues, review criteria and open tasks. 選單 or Escape pauses play. The story menu can restart a morning or return to the title. The game pauses when you switch tabs during a mini-game.
@@ -43,7 +55,7 @@ Edit `src/`, run `python3 build.py`, then copy `dist/index.html` to `docs/index.
 
 ## Verification
 
-Run `node tests/logic.test.js`. Browser tests use Python Playwright with Chromium or the environment variable `CHROME_CHANNEL=chrome` for installed Chrome. Build before running them.
+Run `node tests/logic.test.js` and `node tests/rpg.test.js`. New interface checks: `CHROME_CHANNEL=chrome python3 tests/rpg_ui.py`. Browser tests use Python Playwright with Chromium or the environment variable `CHROME_CHANNEL=chrome` for installed Chrome. Build before running them.
 
 ```sh
 python3 tests/e2e.py test_mobile_layout test_pause_save test_case_games test_arcade test_controls test_full_good test_full_slacker test_caught_escape

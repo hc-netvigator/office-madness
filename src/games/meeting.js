@@ -15,7 +15,7 @@
       host.innerHTML = `<div class="mt">
         <div class="qmhead"><div><small>會議室 B</small><b>「點樣減少開會」會議</b></div><div class="qmtime" id="m-time">${dur}</div></div>
         <div class="mtroom">
-          <div class="mtboss"><div class="bust">${OM.art.bust('wong')}</div><div class="eyes" id="m-eyes">望緊你</div></div>
+          <div class="mtboss"><div class="bust">${OM.pixel.bust('wong')}</div><div class="eyes" id="m-eyes">望緊你</div></div>
           <div class="bubble" id="m-word">「大家好，我哋今日……」</div>
         </div>
         <div class="lids"><div class="lid top" id="m-lt"></div><div class="lid bot" id="m-lb"></div><span>眼瞓度</span><div class="sleepbar"><i id="m-sleep"></i></div></div>

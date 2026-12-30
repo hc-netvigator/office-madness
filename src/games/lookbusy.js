@@ -40,7 +40,7 @@
       const slacking = !!params.slacking;
       const warned = params.mayWarn || params.keungWarn;
       const calm = params.calm != null ? params.calm : rand(2.5, 4.5);
-      const react = params.react != null ? params.react : rand(3.2, 4.4) + (warned ? 1 : 0);
+      const react = params.react != null ? params.react : rand(3.2, 4.4) + (warned ? 1 : 0) + Math.max(0,Math.min(1.2,params.reactionBonus||0));
       const st = { t: 0, phase: 'calm', active: slacking ? 'cat' : 'excel', typed: slacking ? 0 : 3, hearts: 0, over: false, appearance: null, arriveAt: calm + react };
       OM.debug.lookbusy = st;
       const task = OM.esc(params.taskName || '報告');
@@ -125,7 +125,7 @@
         if (params.knowsNumbers) opts.push(['numbers', '「我核咗 37 個數，搵到 2 個錯，改緊。」（May 話佢鍾意聽數字）']);
         const q = document.createElement('div');
         q.className = 'bossq';
-        q.innerHTML = `<p class="seen">${OM.esc(seen)}</p><div class="bq"><div class="bust">${OM.art.bust('wong')}</div><p><b>黃經理</b>「喂，做到邊呀？」</p></div>
+        q.innerHTML = `<p class="seen">${OM.esc(seen)}</p><div class="bq"><div class="bust">${OM.pixel.bust('wong')}</div><p><b>黃經理</b>「喂，做到邊呀？」</p></div>
           <div class="opts">${opts.map(([v, l], i) => `<button class="opt" data-v="${v}"><span class="k">${i + 1}</span><span class="l">${OM.esc(l)}</span></button>`).join('')}</div>`;
         host.querySelector('.lb').appendChild(q);
         q.querySelectorAll('.opt').forEach((b) => { b.onclick = () => reply(b.dataset.v); });

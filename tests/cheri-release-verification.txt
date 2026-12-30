@@ -1,0 +1,7 @@
+RPG Edition v0.6.1
+- Pure rules: 35 passed, 0 failed (legacy rules plus separate RPG progression test).
+- RPG progression/migration/caps/training and effects: pass.
+- Actual browser RPG interface: 17 checks passed (desktop and mobile viewport, walking, E interaction, real XP, training, pantry, no JS errors).
+- Existing browser regression: 58/58 checks passed (seven-day story successful/slacker/caught/alternate scenarios with forced mini-game outcomes; actual selected office/coffee/meeting/lookbusy games, mobile and save checks).
+- Physical iPhone device not tested; mobile viewport emulation checked.
+- Original repo and public GitHub Pages untouched.

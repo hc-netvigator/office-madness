@@ -61,69 +61,108 @@ def test_mosquito(page):
     check("Mosquito: slapping your own face 3 times wakes you (fail)", (not r["success"]) and "自己" in r["title"], r["title"])
 
 def test_alarm(page):
+    mobile=page.context.browser.new_page(viewport={"width":360,"height":640},has_touch=True,is_mobile=True)
+    mobile.set_default_timeout(5000)
+    def hit(p):
+        p.wait_for_function("OM.debug.alarm.freeze<=0 && OM.debug.alarm.inside",timeout=4200)
+        if p==mobile: p.touchscreen.tap(*centre(p))
+        else: p.keyboard.press("Space")
+    def centre(p):
+        b=p.locator("#a-off").bounding_box()
+        return (b["x"]+b["width"]/2,b["y"]+b["height"]/2)
+    for d in range(3):
+        p=mobile if d==2 else page
+        fresh(p)
+        start_game(p,"alarm",{"blurLevel":d+1,"diff":d})
+        p.click("[data-obj=alarm]",force=True)
+        if d==1:
+            p.mouse.move(*centre(p));p.mouse.down();p.wait_for_timeout(1100);p.mouse.up()
+            check("Holding cannot bypass dial",p.evaluate("OM.debug.alarm.hits===0 && OM.debug.alarm.misses===1"))
+        if d==2:
+            p.screenshot(path=str(SHOTS/"dial.png"))
+            hit(p)
+            p.wait_for_function("OM.debug.alarm.freeze<=0")
+            p.touchscreen.tap(*centre(p))
+            check("Hard miss costs a hit",p.evaluate("OM.debug.alarm.hits===0 && OM.debug.alarm.misses===1"))
+        for _ in range(d+2): hit(p)
+        r=wait_result(p,4)
+        check("Dial level "+str(d),r['success'] and r['hits']==d+2)
+    mobile.close()
     fresh(page)
-    start_game(page, "alarm", {"blurLevel": 2})
-    time.sleep(0.6); page.screenshot(path=str(SHOTS / "g2-alarm-blur.png"))
-    page.click("[data-obj=alarm]", force=True)
-    page.click("#a-off", force=True)  # a quick tap is not enough: OFF must be held
-    check("Alarm: tapping OFF without holding does nothing", page.locator(".banner").count() == 0)
-    b = page.locator("#a-off").bounding_box()
-    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down(); time.sleep(1.0); page.mouse.up()
-    r = wait_result(page)
-    check("Alarm: find clock + hold OFF wakes on time", r["success"] and r["wakeDelay"] == 0, json.dumps(r, ensure_ascii=False))
+    start_game(page,"alarm",{"diff":0})
+    page.click("[data-obj=alarm]",force=True);page.click("#a-snooze")
+    page.wait_for_timeout(2500);page.click("[data-obj=alarm]",force=True)
+    hit(page);hit(page)
+    check("Snooze +10",wait_result(page,4)["wakeDelay"]==10)
     fresh(page)
-    start_game(page, "alarm", {"blurLevel": 0})
-    page.click("[data-obj=alarm]", force=True); page.click("#a-snooze", force=True)
-    time.sleep(2.6)
-    page.click("[data-obj=alarm]", force=True)
-    b = page.locator("#a-off").bounding_box()
-    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down(); time.sleep(1.0); page.mouse.up()
-    r = wait_result(page)
-    check("Alarm: one snooze costs +10 min", (not r["success"]) and r["wakeDelay"] == 10, json.dumps(r, ensure_ascii=False))
-    fresh(page)
-    start_game(page, "alarm", {"blurLevel": 3, "timeLimit": 3})
-    r = wait_result(page)
-    check("Alarm: timeout oversleeps (+15)", (not r["success"]) and r["wakeDelay"] == 15)
+    start_game(page,"alarm",{"diff":2,"timeLimit":1})
+    page.click("[data-obj=alarm]",force=True)
+    check("Timeout +15",wait_result(page,4)["wakeDelay"]==15)
 
-BUS_PICK = """(mode) => {
-  const st = OM.debug.bus, PY = 545, lanes = [0,1,2];
-  const lanesOf = o => o.w === 2 ? [o.lane, o.lane+1] : [o.lane];
-  const danger = l => st.obs.filter(o => !o.hit && lanesOf(o).includes(l) && o.y > PY - 260 && o.y < PY + 30)
-      .reduce((m, o) => Math.max(m, o.y), -999);
-  if (mode === 'hit') { // steer into whatever is closest
-    let best = st.lane, by = -999; for (const l of lanes) { const d = danger(l); if (d > by) { by = d; best = l; } } return best;
-  }
-  const score = l => -danger(l) - Math.abs(l - st.lane) * 40;
-  if (danger(st.lane) < PY - 230) return st.lane;
-  // only consider lanes reachable without crossing a blocked neighbour
-  const ok = lanes.filter(l => Math.abs(l - st.lane) <= 1 || danger(1) < PY - 120);
-  return ok.sort((a, b) => score(b) - score(a))[0];
-}"""
-
-def drive_bus(page, mode, shot=None):
-    taken = False
-    for _ in range(1500):
-        if page.locator(".banner").count(): break
-        target, lane = page.evaluate(f"[({BUS_PICK})('{mode}'), OM.debug.bus.lane]")
-        if target < lane: page.keyboard.press("ArrowLeft")
-        elif target > lane: page.keyboard.press("ArrowRight")
-        if shot and not taken and page.evaluate("OM.debug.bus.t") > 8:
-            page.screenshot(path=str(SHOTS / shot)); taken = True
-        time.sleep(0.04)
+def test_bus_touch(page):
+    m=page.context.browser.new_page(viewport={"width":360,"height":640},has_touch=True,is_mobile=True)
+    m.set_default_timeout(4000)
+    fresh(m)
+    m.locator("#dlg .opt").nth(1).tap()
+    m.get_by_text("逼巴士",exact=False).first.tap()
+    m.tap("#g-start")
+    m.wait_for_timeout(300)
+    m.screenshot(path=str(SHOTS/"sky-touch.png"))
+    pad=m.locator(".bpad").bounding_box()
+    jump=m.locator(".bjump").bounding_box()
+    client=m.context.new_cdp_session(m)
+    points=[{"x":pad["x"]+pad["width"]*.5,"y":pad["y"]+pad["height"]*.1,"id":1},
+            {"x":jump["x"]+jump["width"]*.5,"y":jump["y"]+jump["height"]*.5,"id":2}]
+    client.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":points})
+    m.wait_for_function("OM.debug.bus.z>4.7")
+    client.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+    m.wait_for_timeout(350)
+    check("Touch stick and jump land together on first platform",m.evaluate("OM.debug.bus.ground===1 && OM.debug.bus.hits===0"))
+    m.tap("#hud-menu")
+    t=m.evaluate("OM.debug.bus.t")
+    m.wait_for_timeout(300)
+    check("Skyway pause freezes timer",m.evaluate("OM.debug.bus.t")==t)
+    m.tap("#menu button")
+    m.tap("#g-retry")
+    check("Retry at starting flag",m.evaluate("OM.debug.bus.z===0 && OM.debug.bus.ground===0"))
+    m.tap("#g-quit")
+    check("Quit misses bus",not wait_result(m,3)['success'])
+    m.close()
 
 def test_bus(page):
     fresh(page)
-    start_game(page, "bus", {"day": 1, "leaveT": 450})
-    drive_bus(page, "dodge", "g3-bus.png")
-    r = wait_result(page)
-    check("Bus: dodging pedestrians catches the bus", r["success"], json.dumps(r, ensure_ascii=False))
-    check("Bus: result shows the morning clock", ":" in r["title"] and r["title"][:2] == "07", r["title"])
+    start_game(page,"bus",{"diff":1,"leaveT":450})
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS/"sky.png"))
+    held=set()
+    for goal in range(1,13):
+        page.keyboard.down("ArrowUp")
+        held.add("ArrowUp")
+        page.wait_for_function("i=>OM.debug.bus.z>=i*5-5.05",arg=goal,timeout=2000)
+        page.keyboard.press("Space")
+        for frame in range(95):
+            dx,dz,ground,hits=page.evaluate("""i=>{const s=OM.debug.bus,p=s.pads[i];return [p.x-s.x,p.z-s.z,s.ground,s.hits]}""",goal)
+            if hits: raise RuntimeError('Missed platform '+str(goal))
+            if ground==goal: break
+            desired=set()
+            if dz>.22: desired.add("ArrowUp")
+            if abs(dx)>.32: desired.add("ArrowRight" if dx>0 else "ArrowLeft")
+            for k in held-desired: page.keyboard.up(k)
+            for k in desired-held: page.keyboard.down(k)
+            held=desired
+            page.wait_for_timeout(25)
+        for k in held: page.keyboard.up(k)
+        held.clear()
+        if goal in [4,9]: page.screenshot(path=str(SHOTS/f"sky{goal}.png"))
+    r=wait_result(page,5)
+    check("Skyway: caught bus with keyboard",r["success"] and not r["hits"],str(r))
     fresh(page)
-    start_game(page, "bus", {"day": 3})
-    drive_bus(page, "hit")
-    r = wait_result(page)
-    check("Bus: bumping into everyone misses the bus", not r["success"], json.dumps(r, ensure_ascii=False))
-    check("Bus: each bump shown as +1 minute", f"+{r['hits']} 分鐘" in r["text"], r["text"])
+    start_game(page,"bus",{"diff":2,"total":3})
+    page.keyboard.down("ArrowUp")
+    page.wait_for_timeout(1300)
+    page.keyboard.up("ArrowUp")
+    r=wait_result(page,5)
+    check("Skyway: fall and timeout",not r["success"] and r["hits"]>0)
 
 def test_quickmath(page):
     fresh(page)
@@ -583,7 +622,7 @@ def test_pause_save(page):
     page.click("#hud-tasks")
     page.screenshot(path=str(SHOTS/"career.png"))
     page.click("#tp-close")
-    page.evaluate("OM.ui.answer()");page.evaluate("OM.ui.answer()")
+    page.evaluate("OM.ui.answer()");page.evaluate("OM.ui.answer()");page.evaluate("OM.ui.answer(0)")
     page.click("#g-start")
     page.click("#hud-menu")
     page.click("#menu [data-a=title]")
@@ -625,6 +664,78 @@ def test_touch(page):
         mobile.tap("#g-quit");mobile.tap("#g-done")
     mobile.close()
 
+def test_rpg(page):
+    m=page.context.browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+    m.set_default_timeout(5000)
+    m.on('pageerror',lambda e: errors.append(str(e)))
+    def snap(name):
+        m.wait_for_timeout(260)
+        m.screenshot(path=str(SHOTS/('rpg-'+name+'.png')))
+    def ready():
+        m.wait_for_function("!OM.world.busy")
+    def pin(key):
+        m.locator('[data-place="'+key+'"]').tap()
+        ready()
+    def advance(to):
+        for _ in range(160):
+            if m.evaluate(to): return
+            state=m.evaluate("""()=>{const p=OM.ui.pending;
+             if(!p)return 'wait';
+             if(p.type==='playing'||p.title?.startsWith('intro:'))return 'unexpected '+p.title;
+             if(p.type!=='choose'){OM.ui.answer();return 'ok'}
+             const index=p.opts.findIndex(o=>['new','work','game','yes','ok','sleep','may','hold','proof','play'].includes(o.value)&&!o.disabled);
+             OM.ui.answer(index<0?p.opts.findIndex(o=>!o.disabled):index);return 'ok'}""")
+            if state=='wait':m.wait_for_timeout(50)
+            if 'unexpected' in state:raise RuntimeError(state)
+        raise RuntimeError('No match for '+to)
+    fresh(m)
+    m.evaluate("""()=>{for(const id in OM.games){
+      OM.test.forced[id]=Array(60).fill({success:true,perf:1,trust:2,extra:0,outcome:'success',bitten:false,wakeDelay:0,escaped:true})}}""")
+    work="OM.ui.pending?.prompt?.includes('點用呢段時間')"
+    advance(work)
+    m.wait_for_timeout(1600)
+    snap('office')
+    before=snap_state(m)
+    m.locator('[data-place=may]').tap()
+    ready()
+    m.wait_for_function("OM.ui.pending?.who==='may'")
+    ready();snap('visit')
+    check("Walk to May spends 10 minutes",snap_state(m)['t']==before['t']+10)
+    m.tap('#dlg .line')
+    advance(work)
+    check("Daily visit gives relationship, disabled on second visit",snap_state(m)["mayRel"]==before["mayRel"]+3 and m.locator('[data-place=may]').count()==0)
+    m.evaluate("OM.test.forced.printer=[]")
+    pin("printer")
+    m.tap("#g-start")
+    check("Printer opens actual mini-game",m.locator("#game-root").get_attribute("data-game")=="printer")
+    m.tap('#g-quit');m.tap('#g-done')
+    m.evaluate("OM.test.forced.printer=[{success:true,perf:1}]")
+    advance(work)
+    pin('work')
+    check('Desk opens task',m.evaluate("OM.ui.pending.prompt.includes('做「')"))
+    advance("OM.ui.pending?.prompt==='食晏時間。'")
+    snap('pantry');pin('may')
+    snap('diner')
+    advance("OM.ui.pending?.prompt?.includes('今晚做咩')")
+    snap('home');pin('sleep')
+    advance("OM.ui.pending?.text?.includes('喂，細聲啲')")
+    m.wait_for_timeout(100)
+    snap('approach')
+    ready()
+    check("Gossip approach finishes next to player",m.evaluate("Math.abs(OM.world.actors.may.x-OM.world.actors.me.x)<45"))
+    m.tap('#dlg .line');m.tap('#dlg .line')
+    snap('gossip')
+    check('Three replies appear with May portrait',m.locator('#dlg .opt').count()==3 and m.locator('.portrait').count()==1)
+    m.set_viewport_size({'width':360,'height':640})
+    snap('compact')
+    m.locator('#dlg .opt').first.tap()
+    m.tap('#chatlog')
+    check('Chat log records choice','對吓版本' in m.inner_text('#menu'))
+    m.tap('#menu button')
+    advance("OM.ui.pending?.text?.includes('原稿係新人')")
+    check("May backs you up on Day 3",snap_state(m)['day']==3 and snap_state(m)['flags']['credit']=='proof')
+    m.close()
+
 def test_mobile_layout(page):
     fresh(page)
     page.screenshot(path=str(SHOTS / "m0-title.png"))
@@ -641,7 +752,7 @@ with sync_playwright() as pw:
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    tests = [test_mobile_layout, test_alternate, test_touch, test_pause_save, test_case_games, test_office, test_arcade, test_controls, test_alarm, test_quickmath, test_emails, test_stamp, test_coffee, test_meeting, test_finalfile, test_seat, test_lookbusy, test_escape, test_mosquito, test_bus, test_full_good, test_full_slacker, test_caught_escape]
+    tests = [test_mobile_layout, test_rpg, test_alternate, test_touch, test_pause_save, test_case_games, test_office, test_arcade, test_controls, test_alarm, test_quickmath, test_emails, test_stamp, test_coffee, test_meeting, test_finalfile, test_seat, test_lookbusy, test_escape, test_mosquito, test_bus_touch, test_bus, test_full_good, test_full_slacker, test_caught_escape]
     only = sys.argv[1:]
     for fn in tests:
         if only and fn.__name__ not in only: continue

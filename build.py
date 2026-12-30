@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ORDER = [
-    "config.js", "core.js", "career.js", "audio.js", "art.js", "ui.js", "story.js",
+    "config.js", "core.js", "career.js", "rpg.js", "audio.js", "pixel.js", "world.js", "ui.js", "story.js",
     "games/common.js", "games/mosquito.js", "games/alarm.js", "games/bus.js",
     "games/quickmath.js", "games/emails.js", "games/stamp.js", "games/coffee.js",
     "games/meeting.js", "games/finalfile.js", "games/seat.js", "games/office.js",

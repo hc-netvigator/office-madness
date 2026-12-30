@@ -1,7 +1,7 @@
 /* Office Madness — game flow. Days are async scripts over one authoritative clock (state.t). */
 (function (root) {
   const OM = (root.OM = root.OM || {});
-  const C = OM.core, CFG = OM.CONFIG, ui = OM.ui, S = OM.STORY;
+  const C = OM.core, CFG = OM.CONFIG, ui = OM.ui, S = OM.STORY, R = OM.rpg;
   const SAVE_KEY = 'office-madness-save-v1';
   let st = null, dayStart = null;
 
@@ -11,9 +11,20 @@
   const log = () => C.dayLog(st);
   function change(list) { // [[key, delta, label]]
     const shown = [];
-    for (const [k, d, label] of list) { if (!d) continue; C.adjust(st, k, d); shown.push([label, d]); }
+    for (const [k, d, label] of list) {
+      if (!d) continue;
+      const before=st[k], bonus=d>0&&k.endsWith('Rel')?R.relationshipBonus(st):0;
+      C.adjust(st,k,d+bonus); shown.push([label,st[k]-before]);
+    }
     ui.deltas(shown);
   }
+  function gainXP(getter) {
+    const before=R.level(st), gained=getter();
+    if(gained){ui.toast('+'+gained+' XP','up');if(R.level(st)>before)ui.toast('LEVEL UP! Lv.'+R.level(st)+' · 狀態加點','up');ui.hud();}
+  }
+  const earn=(key,n)=>gainXP(()=>R.award(st,key,n));
+  const earnDaily=(key,n,cap)=>gainXP(()=>R.daily(st,key,n,cap));
+  const workEff=(mode,perf,location)=>Math.min(1.75,Math.round(C.efficiency({mode,perf,energy:st.energy,location})*R.workMultiplier(st)*100)/100);
   const spend = (amount, why) => { st.money -= amount; log().events.push(`${why} −$${amount}`); ui.deltas([['$', -amount]]); };
   function addTask(key, due, extra = {}) {
     const def = S.tasks[key];
@@ -53,6 +64,7 @@
     t.doneAt = st.t;
     const onTime = C.isOnTime(t.doneAt, t.due);
     if (onTime) { st.stats.tasksOnTime++; st.merit += 10; }
+    earn("task:"+t.id,onTime?35:15);
     ui.toast(`完成「${t.name}」${onTime ? '' : '（遲咗）'}`, onTime ? 'up' : 'down');
     log().events.push(`完成「${t.name}」 ${C.fmt(st.t)}`);
   }
@@ -90,26 +102,29 @@
     const game = pickWorkGame(task);
     const G = WORK_GAMES[game];
     const mode = await ui.choose(`做「${task.name}」（仲差 ${C.fmtDur((task.hours - task.progress) * 60)}）`, [
-      { label: `專心做：${G.title}`, sub: '做得好，效率最高 150%', value: 'game' },
-      { label: 'Hea 住做（跳過小遊戲）', sub: `效率 ${Math.round(C.efficiency({ mode: 'auto', energy: st.energy, location }) * 100)}%`, value: 'auto' },
+      { label: `專心做：${G.title}`, sub: `做得好，效率最高 ${Math.round(workEff("game",1,location)*100)}%`, value: 'game' },
+      { label: 'Hea 住做（跳過小遊戲）', sub: `效率 ${Math.round(workEff('auto',0,location) * 100)}%`, value: 'auto' },
+      ...(location==='office'&&!overtime&&minutes>45?[{label:'專注衝刺：45 分鐘',sub:'做完一節，可以再去搵同事或休息',value:'game-short'}]:[]),
     ]);
     let eff, perf = null;
-    if (mode === 'game') {
+    if (mode === 'game'||mode==='game-short') {
       st.workHistory = [...(st.workHistory || []), game].slice(1 - workIds.length);
       st.workCycle = ((st.workCycle || 0) + 1) % workIds.length;
       const r = await ui.runGame(game, { taskName: task.name, kind: task.kind, analysis: st.analysis, ...(OM.officeGames[game] ? {diff: storyDifficulty()} : {}) }, {
         tag: `工作 · 呢局代表最多 ${C.fmtDur(minutes)}`, title: G.title, body: G.body(),
       });
       perf = r.perf;
-      eff = C.efficiency({ mode: 'game', perf, energy: st.energy, location });
+      eff = workEff('game',perf,location);
+      if(perf>=.5)earnDaily('work',perf>=.85?12:8,3);
       change([['analysis', CFG.work.analysisPerSession, '分析技能']]);
-    } else eff = C.efficiency({ mode: 'auto', energy: st.energy, location });
-    const r = C.workOn(task, minutes, eff);
+    } else eff = workEff('auto',0,location);
+    const budget=mode==='game-short'?Math.min(45,minutes):minutes;
+    const r = C.workOn(task, budget, eff);
     task.progress += r.gained;
     const before = st.t;
     adv(r.used);
     if (overtime || C.minuteOf(before) >= CFG.clock.offTime || C.dayOf(before) > st.day) { st.stats.otMinutes += r.used; log().otMinutes += r.used; }
-    change([['energy', -C.energyCost(r.used, overtime), '精神']]);
+    change([['energy', -Math.round(C.energyCost(r.used, overtime)*R.energyMultiplier(st)), '精神']]);
     ui.toast(`效率 ${Math.round(eff * 100)}% · 用咗 ${C.fmtDur(r.used)}`);
     if (r.finished) markDone(task);
     return r;
@@ -139,6 +154,59 @@
     await ui.say('sys', line);
   }
 
+  // Optional desk visits are limited to one per location per day.
+  async function visitDesk(id) {
+    if(id==='pantry'){
+      ui.scene('pantry','茶水間 · 小休');
+      const drink=await ui.choose('小休一次。想飲啲咩？',[
+        {label:'飲水',sub:'10 分鐘 · 精神 +8',value:'water'},
+        {label:'買杯咖啡',sub:'15 分鐘 · $18 · 精神 +14',value:'coffee',disabled:!C.canAfford(st,18),why:'唔夠錢'},
+        {label:'返回辦公室',value:'back'}
+      ],null,true);
+      if(drink==='water'){adv(10);change([['energy',8,'精神']]);}
+      if(drink==='coffee'){spend(18,'咖啡');adv(15);change([['energy',14,'精神']]);}
+      ui.scene('office','返回辦公室');return;
+    }
+    adv(10);
+    if(id==='printer'){
+      const g=challenges.find(g=>g.id==='printer');
+      const r=await ui.runGame('printer',{diff:storyDifficulty()},{title:g.title,body:g.body,tag:'影印房 · 幫手'});
+      if(r.success){rel('lingRel',4);earn('printer:'+st.day,10);await ui.say('ling','多謝！終於印得返張「此機暫停使用」。');}
+      else await ui.say('sys','影印機吞埋張報修表。你同佢打成平手。');
+      return;
+    }
+    const lines={
+      may:['黃生話五點後唔開會。佢會四點五十九分打畀你。','Jason 今日問咗我三次點樣刪版本紀錄。你小心啲。','你一拎袋，黃生就有嘢畀你。執定先啦。','入數嗰行有兩個時間，唔好淨係睇金額。','會計話冇收過取消單。你問吓阿 Ling。','我想今晚六點走，試程式嗰陣幫我望多眼呀。','個客上線之前，記得先關咪。'],
+      keung:['你一見到黃生行過嚟，我就咳兩聲。','怕開會瞓著？拎杯水，瞓著嗰刻自然醒。','盆栽後面係盲點。記得企定，唔好郁。','影印機會記低邊個用過，冇咁易賴人。','舊單去晒倉，得返我知擺邊。','貨𨋢部磅準到連箱膠紙都計。','到時你揮下手，我就停食薯片。'],
+      jason:['我份履歷寫擅長整合資源。簡單啲講，識得問人借。','我平時改檔名，都係改最前面嗰個人名。','黃生五點五十分就出房，去洗手間都要揀時間。','我搵到封退款電郵。你想睇邊一版？','真係要寫阿 Ling 個名落去？你諗清楚。','張批核單，我影咗相。','今次我預咗兩個人嘅位。你肯唔肯同我一齊講？'],
+      ling:['有冇見過一隻藍色 USB？我入面有成個人事部啲字型。','你有冇試過開份簡報，入面全部字都變晒豆腐？','你啲圖表好靚。黃生係咪又話自己諗㗎？','取消退款嗰日我喺度。我記得個時間。','張單係我簽收，唔係我批。','我幫你搵咗部手推車，轆係歪嘅，推慢啲。','今日我唔想再淨係坐喺度做紀錄。']
+    };
+    await ui.say(id,lines[id][st.day-1]);
+    rel(id+'Rel',3);earn('visit:'+st.day+':'+id,8);
+    if(id==='keung'&&st.day===3)st.flags.keungSignal=true;
+    if(id==='may'&&st.day===1)st.flags.knowsNumbers=true;
+  }
+
+  async function gossip(){
+    const shared=st.flags.jasonCopied;
+    await ui.say('may',shared?'喂，細聲啲。你份客戶分析，係咪借咗畀 Jason？':'喂，Jason 係咪問你借過份分析？我見佢喺影印機度搵緊你份稿。');
+    await ui.say('me',shared?'係呀，佢話想睇吓個格式。做咩？':'我冇畀佢喎，咩事？');
+    const reply=await ui.choose(shared?'我執到份分析，連你打錯嗰個「營業鵝」都一樣。封面得佢個名喎。':'佢部機開住張空白封面，標題同你嗰份一樣。點算？',[
+      {label:'「陪我去對吓版本？」',value:'proof',sub:'用 10 分鐘 · May +8'},
+      {label:'「我直接問 Jason。」',value:'talk',sub:'用 5 分鐘 · May +3'},
+      {label:shared?'「等佢講埋隻鵝先。」':'「睇吓佢交到啲咩先。」',value:'wait',sub:'照開工 · May −2'},
+    ],'may');
+    st.flags.credit=reply;
+    if(reply==='proof'){
+      adv(10);rel('mayRel',8);
+      await ui.say('may','三點零七分嗰版係你個名。我幫你留底，聽朝一齊講。');
+    }else if(reply==='talk'){
+      adv(5);rel('mayRel',3);
+      await ui.say('may','唔好話我講㗎，我仲同佢夾緊 Netflix。');
+      await ui.say('jason','你講份分析？咁……聽日一齊講啦。');
+    }else{rel('mayRel',-2);await ui.say('may','好啦。咁我返去睇住部影印機。');}
+  }
+
   async function workBlock(endT, { encounter = null } = {}) {
     let encountered = false, evented = false;
     while (st.t < endT - 4 && !st.over) {
@@ -152,7 +220,18 @@
       if (task) opts.push({ label: `做「${task.name}」`, sub: `${task.penalty?.warning?'逾期會收警告 · ':''}進度 ${pct(task)}% · 死線 Day ${C.dayOf(task.due)} ${C.fmt(task.due)} 前`, value: 'work' });
       else opts.push({ label: '執下 file、預備聽日嘅嘢', sub: '真係做緊嘢，不過冇咩新進度', value: 'prep' });
       opts.push({ label: '摸魚：睇片、上網', sub: '精神 +10，但可能俾人捉到', value: 'slack' });
-      const choice = await ui.choose(`${C.fmt(st.t)} — ${C.fmt(endT)}：點用呢段時間？`, opts);
+      const available=endT-st.t;
+      const extra=['may','keung','ling','jason','printer','pantry'].filter(k=>!log().visited?.includes(k)&&available>=(k==='pantry'?15:10));
+      for(const key of extra){
+        const name=key==='pantry'?'去茶水間小休':key==='printer'?'用影印機':('搵 '+OM.pixel.people[key][0]);
+        opts.push({optional:true,label:name,sub:key==='pantry'?'飲水或咖啡 · 每日一次':key==='printer'?'幫同事清卡紙 · 10 分鐘':'傾偈 · 10 分鐘',value:key});
+      }
+      const choice = await ui.choose(`${C.fmt(st.t)} — ${C.fmt(endT)}：點用呢段時間？`, opts, null, true);
+      if(extra.includes(choice)){
+        (log().visited??=[]).push(choice);
+        await visitDesk(choice);
+        continue;
+      }
 
       const doEnc = encounter && !encountered && (encounter === 'always' || (choice === 'slack' ? Math.random() < 0.6 : Math.random() < 0.3));
       if (doEnc) { encountered = true; await bossCheck(choice === 'slack', task); if (st.over) return; }
@@ -189,8 +268,9 @@
     const p = cur ? pct(cur) : 100;
     const params = {
       slacking, taskName: cur ? cur.name : '聽日嘅嘢', progressPct: p, onTrack: p >= expected - 10, allDone: !cur,
-      mayWarn: st.mayRel >= 30, keungWarn: !!st.flags.keungSignal, knowsNumbers: !!st.flags.knowsNumbers,
+      mayWarn: st.mayRel >= 30, keungWarn: !!st.flags.keungSignal, knowsNumbers: !!st.flags.knowsNumbers, reactionBonus:R.reactionBonus(st),
     };
+    await ui.say('wong',slacking?'咦？你個 mon 頭先好似郁得幾快喎。':'做到邊呀？畀我望一望。');
     const r = await ui.runGame('lookbusy', params, {
       tag: '突擊檢查', title: '扮工大師',
       body: slacking
@@ -198,6 +278,7 @@
         : '<p>你專心做緊嘢。黃經理行緊過嚟……</p><p class="small">真係做緊嘢會被認出。之後要答佢問題。</p>',
     });
     change([['trust', r.trust, 'Boss 信任']]);
+    if(r.success||r.outcome==='success')earnDaily('boss',10,2);
     log().events.push(`突擊檢查：${r.title}`);
     if (r.extra) addTask('extra', C.at(st.day, CFG.clock.offTime), { hours: r.extra });
     if (r.deadlineEarlier && cur && cur.due > C.at(st.day, 17 * 60)) { cur.due = C.at(st.day, 17 * 60); ui.toast(`「${cur.name}」死線提早到 17:00！`, 'down'); }
@@ -245,29 +326,29 @@
     const sl = C.dayLog(st).sleep;
     await ui.say('sys', `Day ${st.day}，07:00。琴晚瞓咗 ${sl.hours} 個鐘${sl.bitten ? '，仲俾蚊叮咗' : ''}。狀態：${CFG.sleep.levelNames[lvl]}。`);
     const delay=Math.max(0,lvl-Number(st.upgrades.smartAlarm))*10;
-    const express=st.day>=4 && await ui.choose('今日點返工？',[
-      {label:'自己起身，逼巴士',sub:'照玩鬧鐘同巴士，慳返車費差額',value:'play'},
-      {label:'預約公司車（$45）',sub:`跳過兩局 · 睡眠影響出門時間，預計 ${C.fmt(C.at(st.day,525+delay))} 到`,value:'ride',disabled:st.money<45,why:'唔夠錢'},
-    ])==='ride';
+    const express=await ui.choose(st.day>=4?'今日點返工？':'鬧鐘響喇！撳地圖上嘅鬧鐘。',[
+      {label:'自己起身，逼巴士',sub:st.day>=4?'照玩鬧鐘同巴士，慳返車費差額':'撳目的地行過去，或者用下面嘅選項',value:'play'},
+      ...(st.day>=4?[{label:'預約公司車（$45）',sub:`跳過兩局 · 睡眠影響出門時間，預計 ${C.fmt(C.at(st.day,525+delay))} 到`,value:'ride',disabled:st.money<45,why:'唔夠錢'}]:[]),
+    ],null,true)==='ride';
     const a = express?{wakeDelay:delay}:await ui.runGame('alarm', { blurLevel: lvl, smartAlarm: st.upgrades.smartAlarm, diff: storyDifficulty() }, {
       tag: '朝早', title: '鬧鐘大作戰',
-      body: `<p>搵出響緊嘅鬧鐘，<b>撳住 OFF</b> 一秒。小心唔好撳咗<b>貪睡（SNOOZE）</b>，每次 +10 分鐘。隻貓會撥走個鐘，玩具鐘會扮響。</p><p class="small">瞓得越差，畫面越矇（今日：${CFG.sleep.levelNames[lvl]}${st.upgrades.smartAlarm ? '，智能鬧鐘幫你清楚一級' : ''}）。鬧鐘會震、聲音會由佢嘅方向嚟。「揉眼」可以清楚 1.6 秒，但用 3 秒時間。</p>`,
+      body: `<p>搵出響緊嘅鬧鐘，紅針入綠格就撳<b>停針</b>（空白鍵）。要中 ${storyDifficulty()+2} 次，每次反方向轉。失手扣 2 秒${storyDifficulty()===2?"兼退一格":""}。小心唔好撳咗<b>貪睡（SNOOZE）</b>，每次 +10 分鐘。隻貓會撥走個鐘，玩具鐘會扮響。</p><p class="small">瞓得越差，畫面越矇（今日：${CFG.sleep.levelNames[lvl]}${st.upgrades.smartAlarm ? '，智能鬧鐘幫你清楚一級' : ''}）。鬧鐘會震、聲音會由佢嘅方向嚟。「揉眼」可以清楚 1.6 秒，但用 3 秒時間。</p>`,
     });
     st.t = C.at(st.day, CFG.clock.wake) + a.wakeDelay;
     C.dayLog(st).alarm = a;
     ui.hud();
     adv(CFG.clock.ready);
     ui.scene('street', `${C.fmt(st.t)} 出門口`);
+    if(!express) await ui.choose('巴士就嚟開！', [{label:'跑去 18 號巴士站',value:'play',sub:'撳地圖上嘅「巴士」或者呢度出發'}], null, true);
     const b = express?{success:true}:await ui.runGame('bus', { day: st.day, diff:storyDifficulty(), leaveT: C.minuteOf(st.t) }, {
-      tag: '返工路上', title: '逼巴士',
-      body: '<p>自動向前跑，<b>只需要左右閃</b>。上面個鐘係真時間：<b>每撞一個人 +1 分鐘</b>。巴士準時開，唔等人。</p><p class="small">手機：左右掃 / 撳左右邊 / 撳 ◀ ▶。電腦：← → 或 A D。紅色「!」= 嗰個人就嚟轉線或者停低。</p>',
+      tag: '返工路上', title: '逼巴士 · 天橋障礙賽', body: BUS_INTRO,
     });
     let missed = !b.success, taxi = false;
     if (missed) {
       const v = await ui.choose('巴士開走咗。點算？', [
         { label: `截的士（$${CFG.prices.taxi}）`, sub: '快過下一班巴士好多', value: 'taxi', disabled: !C.canAfford(st, CFG.prices.taxi), why: '唔夠錢' },
         { label: '等下一班巴士', sub: `大約遲 ${CFG.clock.missedBusDelay} 分鐘`, value: 'wait' },
-      ]);
+      ],null,true);
       taxi = v === 'taxi';
     }
     const { arrive } = C.arrival({ day: st.day, wakeDelay: a.wakeDelay, missedBus: missed, taxi });
@@ -295,9 +376,12 @@
     opts.push({ label: `同 May 食茶餐廳（$${CFG.prices.lunchMay}）`, sub: '同事關係 +，可能聽到有用情報', value: 'may', disabled: !C.canAfford(st, CFG.prices.lunchMay), why: '唔夠錢' });
     if (kind === 'd3') opts.push({ label: `請肥強食飯（$${CFG.prices.lunchKeung}）`, sub: '佢知道黃經理嘅巡邏路線', value: 'keung', disabled: !C.canAfford(st, CFG.prices.lunchKeung), why: '唔夠錢' });
     opts.push({ label: '喺枱度食麵包（$15）', sub: '慳錢，順手做多 30 分鐘嘢', value: 'desk' });
-    const v = await ui.choose('食晏時間。', opts);
+    const v = await ui.choose('食晏時間。', opts,null,true);
     const D = S[kind];
     if (v === 'may' || v === 'keung') {
+      ui.scene('diner','金記茶餐廳');
+      if(v==='keung') { const a=OM.world.actors; [a.may.x,a.keung.x]=[a.keung.x,a.may.x]; [a.may.y,a.keung.y]=[a.keung.y,a.may.y]; }
+      await ui.say(v,'十二點幾成間餐廳都係人。你搶位，我去攞餐牌！');
       const r = await ui.runGame('seat', { diff: Math.min(2, st.day - 1) }, {
         tag: '12:58 茶餐廳', title: '茶餐廳搶位',
         body: '<p>午飯繁忙時間！見到<b>空位</b>即刻撳，幫同事搶位。</p><p class="small">唔好撳紙巾霸位，亦唔好同黃經理搭枱。</p>',
@@ -307,16 +391,17 @@
     if (v === 'may') {
       spend(CFG.prices.lunchMay, '同 May 食晏');
       await ui.lines(D.lunchMay);
-      change([['mayRel', 8, 'May 好感'], ['energy', 5, '精神']]);
+      change([['mayRel', 8, 'May 好感'], ['energy', 5, '精神']]);earn('lunch:'+st.day,12);
       if (kind === 'd1') st.flags.knowsNumbers = true;
       if (kind === 'd2') st.flags.knowsPattern = true;
     } else if (v === 'keung') {
       spend(CFG.prices.lunchKeung, '請肥強食飯');
       await ui.lines(D.lunchKeung);
-      change([['keungRel', 10, '肥強好感'], ['energy', 5, '精神']]);
+      change([['keungRel', 10, '肥強好感'], ['energy', 5, '精神']]);earn('lunch:'+st.day,12);
       st.flags.showRoute = true; st.flags.keungSignal = true;
     } else {
       spend(15, '麵包');
+      ui.scene('office','食晏 · 自己位');
       await ui.lines(D.lunchDesk);
       const t = C.nextOpenTask(st);
       if (t) { const r = C.workOn(t, 30, CFG.work.autoEff); t.progress += r.gained; if (r.finished) markDone(t); }
@@ -337,11 +422,12 @@
       const urgent = urgentTasks();
       if (!urgent.length) break;
       const t = urgent[0];
+      ui.scene('lift','升降機大堂');
       const v = await ui.choose(`${C.fmt(st.t)}。「${t.name}」仲差 ${C.fmtDur((t.hours - t.progress) * 60)}，死線 Day ${C.dayOf(t.due)} ${C.fmt(t.due)} 前。`, [
         { label: '留喺公司 OT', sub: `每節 ${CFG.work.otSession} 分鐘，精神消耗大`, value: 'ot', disabled: st.energy < CFG.work.minEnergyToWork, why: '精神唔夠' },
         { label: '帶返屋企做', sub: `先搭車返屋企（${CFG.clock.homeCommute} 分鐘），之後喺屋企做`, value: 'home' },
         ...(otInOffice ? [] : [{ label: '唔理佢，走先', sub: '今晚自由。聽朝面對後果。', value: 'leave' }]),
-      ]);
+      ],null,true);
       if (v === 'ot') {
         ui.scene('office', `${C.fmt(st.t)} OT 中`);
         if (!otInOffice && st.day === 1 && !st.flags.mayTip) {
@@ -385,12 +471,12 @@
       if (!done.has('course')) opts.push({ label: `上網學 Excel（$${CFG.prices.course}，90 分鐘）`, sub: '分析技能 +6（到 30 解鎖答題提示）', value: 'course', disabled: !C.canAfford(st, CFG.prices.course), why: '唔夠錢' });
       if (!done.has('shop')) opts.push({ label: '網購（10 分鐘）', sub: '蚊怕水、智能鬧鐘', value: 'shop' });
       opts.push({ label: '瞓覺', sub: `而家瞓，可以瞓 ${Math.round(((C.at(st.day + 1, CFG.clock.wake) - st.t) / 60) * 10) / 10} 個鐘`, value: 'sleep' });
-      const v = await ui.choose(`${C.fmt(st.t)}，屋企。今晚做咩？`, opts);
+      const v = await ui.choose(`${C.fmt(st.t)}，屋企。今晚做咩？`, opts,null,true);
       if (v === 'sleep') break;
       if (v === 'work') await workSession(urgent, CFG.work.otSession, { location: 'home', overtime: true });
       if (v === 'relax') { done.add('relax'); adv(60); st.flags.relaxed = true; change([['energy', 6, '精神']]); }
-      if (v === 'course') { done.add('course'); spend(CFG.prices.course, 'Excel 課程'); adv(90); change([['analysis', 6, '分析技能']]); }
-      if (v === 'drinks') { done.add('drinks'); spend(CFG.prices.drinks, '飲嘢'); await ui.lines(S.d3.drinks); adv(120); change([['mayRel', 8, 'May 好感'], ['keungRel', 8, '肥強好感']]); }
+      if (v === 'course') { done.add('course'); spend(CFG.prices.course, 'Excel 課程'); adv(90); change([['analysis', 6, '分析技能']]);earn('course:'+st.day,15); }
+      if (v === 'drinks') { ui.scene('diner','收工飲嘢'); done.add('drinks'); spend(CFG.prices.drinks, '飲嘢'); await ui.lines(S.d3.drinks); adv(120); change([['mayRel', 8, 'May 好感'], ['keungRel', 8, '肥強好感']]); ui.scene('home','返到屋企'); }
       if (v === 'shop') await shop(done);
     }
   }
@@ -458,6 +544,7 @@
   async function day1() {
     await ui.lines(S.d1.arrive);
     await ui.lines(S.d1.jason);
+    await ui.say('sys','你係着藍衫嗰個。撳地板可以行，撳人名就會行埋去傾偈。搵同事一次用 10 分鐘，行路唔扣時間。');
     addTask('exp', C.at(1, CFG.clock.offTime));
     setT(C.at(1, 9 * 60 + 15));
     await workBlock(C.at(1, CFG.clock.lunchStart));
@@ -492,7 +579,7 @@
     await workBlock(C.at(2, CFG.clock.lunchStart));
     await lunch('d2');
     // the meeting about having fewer meetings
-    ui.scene('office', '13:00 會議室');
+    ui.scene('meeting', '13:00 會議室');
     await ui.lines(S.d2.meeting);
     const m = await ui.runGame('meeting', { diff: 1 }, {
       tag: '13:00 — 14:30', title: '會議唔好瞓',
@@ -510,6 +597,7 @@
     if (j === 'yes') { st.flags.jasonCopied = true; rel('jasonRel',10); await ui.lines(S.d2.jasonYes); }
     else { st.flags.jasonRival = true; rel('jasonRel',-10); await ui.lines(S.d2.jasonNo); }
     await workBlock(C.at(2, 15 * 60 + 30));
+    await gossip();
     await workBlock(C.at(2, CFG.clock.assignTime), { encounter: 'always' });
     if (st.over) return;
     ui.scene('office', '17:55');
@@ -551,7 +639,14 @@
       } else { await ui.lines([['wong', '份 presentation 呢？管理層等緊喎！'], ['sys', '黃經理臨時用咗上年份舊 deck。份嘢唔使再做，但佢會記住。']]); deck.resolved = true; }
     }
     if (deck && deck.due <= st.t) await deckVerdict();
-    if (st.flags.jasonCopied) await ui.lines(S.d3.jasonSteal);
+    if(st.flags.credit==='proof'){
+      await ui.lines([['wong','邊個做份分析？我見到兩個名喎。'],['may','睇返三點零七分嗰版，原稿係新人做嘅。'],['wong','好，咁由你講。Jason，幫手撳下一頁。']]);
+      change([['trust',5,'Boss 信任']]);
+    }else if(st.flags.credit==='talk'){
+      await ui.lines([['jason','我改返封面喇。你講數字，我講結論，得唔得？'],['me','得。第一次見你寫「我哋」。']]);
+      rel('jasonRel',5);
+    }else if (st.flags.jasonCopied) {await ui.lines(S.d3.jasonSteal);await ui.say('wong','不過點解張表寫住「營業鵝」？');}
+    else if(st.flags.credit==='wait')await ui.say('may','Jason 冇攞到你個檔，結果交咗張白紙，話要留白畀大家思考。');
     ui.scene('pantry', '09:30 茶水間');
     await ui.lines(S.d3.keung);
     st.flags.escapeUnlocked = true;
@@ -577,7 +672,7 @@
         { label: '同肥強夾暗號', sub: '黃經理行近你，肥強會咳', value: 'keungSignal', disabled: !!st.flags.keungSignal, why: '已經夾咗' },
       ].filter((o) => !chosen.has(o.value));
       if (opts.every((o) => o.disabled)) break;
-      const v = await ui.choose(`準備（${chosen.size}/2）`, opts);
+      const v = await ui.choose(`準備（${chosen.size}/2）`, opts,null,true);
       chosen.add(v); st.flags[v] = true; adv(5);
     }
     await escape();
@@ -594,7 +689,7 @@
     });
     setT(C.at(3, CFG.clock.offTime));
     if (r.escaped) {
-      st.stats.escapes++; st.flags.escapedToday = true;
+      st.stats.escapes++; st.flags.escapedToday = true;earn('escape:'+st.day,30);
       ui.scene('lift', '18:00');
       await ui.lines(S.d3.escapedLines);
       await ui.card({ title: 'ESCAPED! — 18:00 — ON TIME!', body: '<p class="big">你準時放工喇。</p><p>今晚嘅時間，係你自己嘅。</p>', button: '落樓', tone: 'win' });
@@ -667,11 +762,11 @@
     const k=await ui.choose('帶咗飯。今日同邊個坐？',[
       ...Object.entries(team).map(([value,name])=>({value,label:'同 '+name+' 食飯',sub:`好感 ${st[value]} → ${Math.min(100,st[value]+10)}　·　精神 +5`})),
       {label:'自己去天台透氣',value:'rest',sub:'精神 +18'},
-    ]);
-    if(k==='rest') change([['energy',18,'精神']]);
+    ],null,true);
+    if(k==='rest') {ui.scene('roof','天台');await ui.say('me','風好大。呢度終於聽唔到 Teams 把聲。');change([['energy',18,'精神']]);}
     else {
       await ui.say(k.replace('Rel',''),chat[k][st.day-4]);
-      rel(k,10); change([['energy',5,'精神']]);
+      rel(k,10); change([['energy',5,'精神']]);earn('lunch:'+st.day,12);
     }
     setT(C.at(st.day,780)); ui.scene('office','13:00 退款專案');
   }
@@ -684,7 +779,7 @@
     }[id]);
     const diff=help?0:st.day===7?2:1;
     const r=await ui.runGame(id,{diff},{tag:`專案 · ${['易','中','難'][diff]} ${help?'／ '+team[ally]+' 幫手':''}`,title:g.title,body:g.body});
-    if (r.success) { st.caseWins++; rel(ally,5); await ui.say('sys',yes); }
+    if (r.success) { st.caseWins++; earn('case:'+id,35); rel(ally,5); await ui.say('sys',yes); }
     else {
       await ui.say('sys',no);
       const fix=await ui.choose('想唔想補救？',[
@@ -759,7 +854,7 @@
     await workBlock(at(720));
     await caseLunch();
     if(i===3) await workBlock(at(960));
-    ui.scene('office',i===3?'16:00 客戶會議':'13:00 退款專案');
+    ui.scene(i===3?'meeting':'office',i===3?'16:00 客戶會議':'13:00 退款專案');
     await incident(...[
       ['cc','mayRel','通訊錄乾乾淨淨。May 搵到兩封過數通知。','客戶收到內部草稿，仲覆咗句「加油」。'],
       ['receipts','lingRel','正副本齊晒。取消單上面個時間早過第二次過數。','正本同副本撈亂晒，會計叫你填補領表。'],
@@ -767,6 +862,7 @@
       ['mic','jasonRel','客戶聽晒成段解釋，要求你哋白紙黑字確認。','客戶：「我聽到你哋話會員優惠嗰句喎。」'],
     ][i]);
     if(i===3) await ui.say('wong',st.flags.verdict==='spin'?'佢話想每個月都做會員。你幫我諗諗點覆。':'好，今次我自己簽返張更正單。');
+    if(i===3)ui.scene('office',C.fmt(st.t)+'　最後衝刺');
     await workBlock(at(1075),{encounter:i===1?'random':null});
     await afterWork();
   }
@@ -854,14 +950,14 @@
     st = null;
     OM.debug.state = null;
     ui.state = null;
+    document.body.classList.remove('in-story');
+    document.querySelector('#toasts').replaceChildren();
     document.querySelector('#scene').dataset.name = '';
     ui.scene('title', '');
-    document.querySelector('#scene').insertAdjacentHTML('beforeend',
-      '<div class="crew">'+['keung','may','me','ling','jason'].map(id=>OM.art.bust(id)).join('')+'</div>');
     document.body.classList.add('at-title');
     const saved = loadSave();
     const opts = [
-      { label: '新事業：由 Junior 開始', sub: 'Day 1–7 故事模式 · 兩次升職評核', value: 'new' },
+      { label: '新事業：由 Junior 開始', sub: '七日 RPG · 搵同事傾偈、做任務、爭升職', value: 'new' },
       { label: '小遊戲挑戰', sub: `淨係玩小遊戲 · ${ARCADE.length} 個遊戲 · 易 / 中 / 難`, value: 'arcade' },
     ];
     if (saved && saved.day >= 1 && saved.day <= 7 && !saved.over) opts.push({ label: `繼續：由 Day ${saved.day} 朝早重新開始`, sub: '用嗰日起身嗰陣嘅狀態', value: 'cont' });
@@ -873,10 +969,11 @@
   }
 
   /* ---------------- mini-games-only mode ---------------- */
+  const BUS_INTRO = '<p>喺天橋跳過 12 格，趕上 18 號巴士！<b>推住搖桿向前，再撳跳躍</b>。半空可以轉方向，睇腳底影子落地。</p><p>綠色旗仔存位，紫色台左右移，橙色台踩完會冧。跌落街由上一支旗再嚟，時間照計。</p><p class="small">電腦：WASD 或方向鍵移動，空白鍵跳。易 45 秒／中 36 秒／難 29 秒。</p>';
   const ARCADE = [
     { id: 'mosquito', title: '拍蚊大作戰', blurb: '撐 30 秒唔好俾蚊叮', p: (d) => ({ night: [0, 2, 3][d] }), body: '<p>蚊落咗喺塊面會出紅圈：<b>2 秒內</b>拍走佢。花腳蚊要拍兩下。拍中自己 3 次就輸。</p>' },
-    { id: 'alarm', title: '鬧鐘大作戰', blurb: '矇查查搵鬧鐘', p: (d) => ({ blurLevel: [1, 2, 3][d], diff: d }), body: '<p>搵出響緊嘅鬧鐘，<b>撳住 OFF</b> 一秒。唔好撳貪睡。隻貓會撥走個鐘。</p>' },
-    { id: 'bus', title: '逼巴士', blurb: '左右閃人，每撞一個 +1 分鐘', p: (d) => ({ diff: d, leaveT: 450 }), body: '<p>自動向前跑，只需要左右閃。<b>每撞一個人 +1 分鐘</b>，巴士準時開。</p>' },
+    { id: 'alarm', title: '鬧鐘大作戰', blurb: '搵鬧鐘，再挑戰反向停針', p: (d) => ({ blurLevel: [1, 2, 3][d], diff: d }), body: '<p>搵出響緊嘅鬧鐘，紅針入綠格就撳<b>停針</b>（空白鍵）。命中後反向，綠格會縮細。易／中／難要中 2／3／4 次。失手扣 2 秒，難度「難」仲會退一格。唔好撳貪睡。隻貓會撥走個鐘。</p>' },
+    { id: 'bus', title: '逼巴士 · 天橋障礙賽', blurb: '跳過浮台，趕上 18 號巴士', p: d => ({diff:d,leaveT:450}), body:BUS_INTRO },
     { id: 'quickmath', title: 'Excel 地獄：快速計數', blurb: '越答越難', p: (d) => ({ analysis: 0, target: [8, 10, 12][d] }), body: '<p>45 秒內盡量答啱。連續答啱會升級（★ → ★★★）。</p>' },
     { id: 'emails', title: 'Email 分類', blurb: '要做定刪走', p: (d) => ({ target: [11, 14, 17][d] }), body: '<p>老細、客戶、公司部門 → <b>要做</b>；廣告、中獎、可疑連結 → <b>刪走</b>。</p>' },
     { id: 'stamp', title: '蓋印大作戰', blurb: '只蓋「請批核」', p: (d) => ({ target: [8, 10, 12][d] }), body: '<p>文件行入黃色框先蓋印，<b>只蓋「請批核」</b>。越嚟越快。</p>' },
@@ -907,17 +1004,17 @@
     try {
       for (;;) {
         const data = arcLoad(), d = data.diff != null ? data.diff : 1, best = data.best || {};
-        const total = ARCADE.reduce((n, g) => n + (best[g.id + ':' + d] || 0), 0);
+        const total = ARCADE.reduce((n, g) => n + (best[(g.id==='bus'?'skybus':g.id) + ':' + d] || 0), 0);
         const v = await ui.choose(`小遊戲挑戰 · ${['易', '中', '難'][d]} · ★ ${total}/${ARCADE.length * 3}`, [
           { label: `難度：${['易', '中', '難'][d]}`, sub: '撳一下轉難度', value: '__diff' },
-          ...ARCADE.map((g) => ({ label: `${g.title}　${starTxt(best[g.id + ':' + d] || 0)}`, sub: g.blurb, value: g.id })),
+          ...ARCADE.map((g) => ({ label: `${g.title}　${starTxt(best[(g.id==='bus'?'skybus':g.id) + ':' + d] || 0)}`, sub: g.blurb, value: g.id })),
           { label: '返主畫面', value: '__back' },
         ]);
         if (v === '__back') return;
         if (v === '__diff') { data.diff = (d + 1) % 3; arcSave(data); continue; }
         const g = ARCADE.find((x) => x.id === v);
         const r = await ui.runGame(g.id, g.p(d), { tag: `小遊戲挑戰 · ${['易', '中', '難'][d]}`, title: g.title, body: g.body });
-        const n = starsFor(g.id, r), key = g.id + ':' + d, fresh = arcLoad();
+        const n = starsFor(g.id, r), key = (g.id==='bus'?'skybus':g.id) + ':' + d, fresh = arcLoad();
         fresh.best = fresh.best || {};
         if (n > (fresh.best[key] || 0)) { fresh.best[key] = n; arcSave(fresh); ui.toast(`新紀錄 ${starTxt(n)}`, 'up'); }
         else ui.toast(starTxt(n));
@@ -926,7 +1023,7 @@
   }
 
   function begin(state) {
-    OM.career.init(state);
+    OM.career.init(state);R.init(state);
     st = state; dayStart = null;
     OM.debug.state = st;
     ui.state = st;
@@ -952,7 +1049,7 @@
     m.innerHTML=`<div class="card" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
     m.hidden=false;
     document.body.classList.add('paused');
-    document.querySelectorAll('#dlg,#overlay').forEach(e=>e.inert=true);
+    document.querySelectorAll('#dlg,#overlay,#stage,#journal').forEach(e=>e.inert=true);
     document.dispatchEvent(new Event('officepause'));
     OM.audio.pause(true);
     m.querySelector('.card').focus({preventScroll:true});
@@ -960,7 +1057,7 @@
   function closeMenu(){
     menu().hidden=true;
     document.body.classList.remove('paused');
-    document.querySelectorAll('#dlg,#overlay').forEach(e=>e.inert=false);
+    document.querySelectorAll('#dlg,#overlay,#stage,#journal').forEach(e=>e.inert=false);
     oldFocus?.focus({preventScroll:true});
     OM.audio.pause(false);
   }
@@ -979,24 +1076,59 @@
       if(b.dataset.a!=='close') ui.abort(b.dataset.a);
     });
   }
-  function showCareer(){
-    if(!st) return;
-    modal(`<h2>職涯 · Day ${st.day} / 7</h2>${sheet(st)}
+  function showCareer(scroll=0){
+    if(!st||document.body.classList.contains('in-arcade'))return;
+    R.init(st);
+    const progress=st.rpg.xp%100, points=R.points(st), buffs=R.effects(st);
+    const traits=R.SKILLS.map(({key,name,english,note})=>{
+      const n=R.value(st,key);
+      return `<div class="attribute"><div><b>${name} <small>${english}</small></b><strong>${n}</strong></div>
+      <div class="skillbar"><i style="width:${n}%"></i></div><p>${buffs[key]||note}</p>
+      <button class="train" data-skill="${key}" ${points<1||n>=100?'disabled':''} aria-label="提升${name}">+${Math.min(5,100-n)}　加點</button></div>`;
+    }).join('');
+    const upgrades=[st.upgrades?.smartAlarm?'智能鬧鐘 ✓':'普通鬧鐘',
+        '蚊怕水 × '+(st.upgrades?.repellentNights||0)].join('　·　');
+    modal(`<div class="status-header"><div><small>CHARACTER STATUS</small><h2>角色狀態 · ${st.day?"Day "+st.day+"/7":"入職前夜"}</h2></div><button type="button" class="status-close" aria-label="關閉狀態">✕</button></div>
+      <div class="level-card"><div><strong>Lv. ${R.level(st)}</strong><span>${st.rpg.xp} 累積 XP</span></div><div class="xpbar"><i style="width:${progress}%"></i></div>
+      <div><small>${progress}/100 XP · 下一級</small><b>可分配 ${points} 點</b></div></div>
+      <div class="status-vitals"><div><small>精神 / ENERGY</small><b>${st.energy}/100</b></div><div><small>睡眠 / SLEEP</small><b>${st.sleepScore}/100</b></div><div><small>現金 / CASH</small><b>$${Number(st.money).toLocaleString('en-US')}</b></div><div><small>老細信任 / TRUST</small><b>${st.trust}/100</b></div><div><small>警告 / WARNINGS</small><b>${st.warnings}/3</b></div><div><small>超時 / OT</small><b>${Math.round(st.stats.otMinutes/60*10)/10}h</b></div></div>
+      <h3>能力值 · ATTRIBUTES</h3><p class="small">每 100 XP 升一級，獲 2 點。1 點提升 5 能力值（最高 100）。選項顯示基本效果，訓練加成另計。</p>
+      <div class="attributes">${traits}</div>
+      <h3>職涯與人際 · CAREER</h3>${sheet(st)}
       <p class="small">評核：準時交嘢 40 · 信任 20 · 準時返工 15 · 人緣 12 · 專案 13。每次警告扣 10，逾期扣 2。兩次警告暫停升職。</p>
-      <p class="small">70 分升 Analyst，83 分升 Senior。每次升一級。升職即派月薪差額做獎金，翌日新日薪生效。</p>
-      <h3>待辦工作</h3>${ui.tasksPanel()}<button class="btn primary" id="tp-close">繼續玩</button>`);
+      <div class="status-vitals"><div><small>準時交件</small><b>${st.stats.tasksOnTime}</b></div><div><small>逾期交件</small><b>${st.stats.tasksLate}</b></div><div><small>遲到天數</small><b>${st.stats.lateDays}</b></div><div><small>準時放工</small><b>${st.stats.onTimeLeaves}</b></div></div>
+      <h3>物品 · EQUIPMENT</h3><p class="small">${upgrades}</p>
+      <h3>待辦工作 · QUESTS</h3>${ui.tasksPanel()}
+      <p class="small">每天早上建立存檔；重新開始今日會回到朝早狀態（包括技能與 XP）。</p>
+      <button class="btn primary" id="tp-close">繼續玩</button>`);
+    const card=menu().querySelector('.card');card.classList.add('rpg-status');card.scrollTop=scroll;
     menu().querySelector('#tp-close').onclick=closeMenu;
+    menu().querySelector('.status-close').onclick=closeMenu;
+    menu().querySelectorAll('[data-skill]').forEach(btn=>btn.onclick=()=>{
+      if(R.train(st,btn.dataset.skill)){const y=card.scrollTop;ui.hud();showCareer(y);}
+    });
   }
 
-  OM.main = { title, openMenu, get state() { return st; } };
+  OM.main = { title, openMenu, showStatus:showCareer, get state() { return st; } };
   OM.test = OM.test || { forced: {} };
 
   document.addEventListener('DOMContentLoaded', () => {
     ui.fitHud();
     document.querySelector('#mute').onclick = (e) => { const m = OM.audio.toggleMute(); e.currentTarget.textContent = m ? '開聲' : '靜音'; e.currentTarget.setAttribute('aria-pressed', m); };
-    document.querySelector('#hud-tasks').onclick = showCareer;
+    document.querySelector('#hud-tasks').onclick = ()=>showCareer();
+    document.querySelector('#skipwalk').onclick=OM.world.complete;
+    document.querySelector('#dlg').addEventListener('click',e=>{
+      if(e.target.id==='dlg'&&OM.world.busy) OM.world.complete();
+    });
+    document.querySelector('#chatlog').onclick=()=>{
+      if(!st||!menu().hidden)return;
+      modal(`<h2>對話紀錄</h2><div class="transcript">${(st.chat||[]).slice().reverse().map(([d,t,n,msg])=>
+        `<p><small>Day ${d}　${OM.esc(t)}　<b>${OM.esc(n)}</b></small><br>${OM.esc(msg)}</p>`).join('')||'未有對話'}</div><button class="btn primary">繼續玩</button>`);
+      menu().querySelector('button').onclick=closeMenu;
+    };
     document.querySelector('#hud-menu').onclick = openMenu;
     window.addEventListener('keydown', e=>{
+      if(e.key.toLowerCase()==='i'&&st&&menu().hidden&&document.querySelector('#overlay').hidden){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)showCareer();return;}
       if(e.key==='Escape'){
         e.preventDefault(); e.stopImmediatePropagation();
         if(!e.repeat) menu().hidden ? openMenu() : closeMenu();

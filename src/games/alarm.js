@@ -1,5 +1,5 @@
 /* MINI GAME 2 — 鬧鐘大作戰 / Alarm Panic
-   Worse sleep → blurrier room. Find the ringing alarm, press OFF (not SNOOZE). */
+   Worse sleep → blurrier room. Find the ringing alarm, stop the hand in the target arc. */
 (function (root) {
   const OM = (root.OM = root.OM || {});
 
@@ -22,15 +22,15 @@
     start(host, params, done) {
       const { shuffle } = OM.g;
       const diff = params.diff != null ? params.diff : 1;
-      const limit = params.timeLimit || [34, 30, 25][diff];
+      const limit = params.timeLimit || [22, 18, 15][diff];
       const level = Math.max(0, (params.blurLevel || 0) - (params.smartAlarm ? 1 : 0));
       const blur = OM.core.blurFor(level) + [0.6, 1.2, 2][diff]; // never perfectly sharp: you just woke up
-      const st = { elapsed: 0, snoozes: 0, ringing: true, quietT: 0, over: false, rubT: 0, rubCd: 0, ringT: 0, panel: false, decoyTaps: 0, moveT: [7, 5.5, 4][diff], fakeT: 2, hold: 0, holding: false };
+      const st = { elapsed: 0, snoozes: 0, ringing: true, quietT: 0, over: false, rubT: 0, rubCd: 0, ringT: 0, panel: false, decoyTaps: 0, moveT: [7, 5.5, 4][diff], fakeT: 2, hits: 0, misses: 0 };
       OM.debug.alarm = st;
 
       host.innerHTML = `<div class="alarm">
           <div class="ahead">
-            <div class="atimer"><i id="a-bar"></i></div>
+            <b id="a-left"></b><div class="atimer"><i id="a-bar"></i></div>
             <button class="btn small" id="a-rub">揉眼 <small>(−3 秒)</small></button>
           </div>
           <div class="room ${params.smartAlarm ? 'smart' : ''}" id="a-room"><div class="shelf s1"></div><div class="shelf s2"></div><div class="tablet"></div><div class="items" id="a-items"></div></div>
@@ -69,31 +69,79 @@
         if (!st.ringing) return;
         openPanel();
       }
-      function openPanel() {
-        st.panel = true;
-        const snoozeFirst = Math.random() < 0.5;
-        const wrap = document.createElement('div');
-        wrap.className = 'clockpanel';
-        wrap.style.filter = level ? `blur(${(blur * 0.45).toFixed(1)}px)` : 'none';
-        const snooze = `<button class="cbtn snooze" id="a-snooze">貪睡<br><b>SNOOZE</b></button>`;
-        const off = `<button class="cbtn off" id="a-off">OFF<small>撳住</small><i></i></button>`;
-        wrap.innerHTML = `<div class="face"><span>0${7}:${String(st.snoozes * 10).padStart(2, '0')}</span></div><div class="cbtns">${snoozeFirst ? snooze + off : off + snooze}</div>`;
-        room.parentNode.appendChild(wrap);
-        // OFF must be held for 0.8 s; letting go early does nothing
-        const offB = wrap.querySelector('#a-off');
-        offB.onpointerdown = (e) => { e.preventDefault(); st.holding = true; st.hold = 0; };
-        offB.onpointerup = offB.onpointerleave = offB.onpointercancel = () => { if (st.holding && st.hold < 0.8) hint.textContent = '要撳住 OFF 唔好放！'; st.holding = false; st.hold = 0; offB.style.setProperty('--h', 0); };
-        st.offBtn = offB; st.offWrap = wrap;
-        // the panel closes itself if you dither — you dozed off again
-        st.panelT = [5, 4, 3][diff];
-        wrap.querySelector('#a-snooze').onclick = () => {
-          wrap.remove(); st.panel = false; st.snoozes++;
+      const required=diff+2;
+      let dial, hand, zone, feedback, pips;
+      function newPass() {
+        const direction = st.hits%2 ? -1 : 1;
+        const width = [88,72,58][diff] - 5*st.hits + (params.smartAlarm?14:0);
+        const centre = Math.floor(Math.random()*360);
+        Object.assign(st,{direction,width,centre,angle:centre-direction*(150+Math.random()*105),
+          speed:[185,226,264][diff]+st.hits*16, freeze:0});
+        zone.style.setProperty('--arc',width+'deg');
+        zone.style.transform='rotate('+(centre-width/2)+'deg)';
+        paintHand();
+        feedback.textContent=direction>0?'↻ 順時針 · 入綠格就撳':'↺ 反方向 · 入綠格就撳';
+        dial.dataset.result='';
+      }
+      function paintHand(){
+        hand.style.transform='rotate('+st.angle+'deg)';
+        st.inside=Math.abs(((st.angle-st.centre)%360+540)%360-180)<=st.width/2;
+      }
+      function strike(){
+        if(!st.panel || st.over || st.freeze>0 || !document.querySelector('#menu').hidden) return;
+        st.freeze=.44;
+        if(st.inside){
+          st.hits++;
+          dial.dataset.result='hit';
+          feedback.textContent='✓ 命中！';
+          OM.audio.good();
+        } else {
+          st.misses++; st.elapsed+=2;
+          if(diff===2) st.hits=Math.max(0,st.hits-1);
+          dial.dataset.result='miss';
+          feedback.textContent=diff===2?'失手！−2 秒 · 退一格':'失手！−2 秒';
           OM.audio.bad();
-          if (st.snoozes >= 2) { finish('snoozed-out'); return; }
-          st.ringing = false; st.quietT = 2.2;
-          hint.textContent = 'zZz……（貪睡咗 10 分鐘）';
+        }
+        updatePips();
+        if(st.hits===required) finish('off');
+        else if(st.elapsed>=limit) finish('timeout');
+      }
+      function updatePips(){
+        pips.textContent='● '.repeat(st.hits)+'○ '.repeat(required-st.hits);
+        pips.setAttribute('aria-label',st.hits+' / '+required);
+      }
+      function openPanel() {
+        st.panel=true; st.hits=0;
+        dial=document.createElement('div');
+        dial.className='clockpanel';
+        dial.innerHTML=`<div class="unlock"><b>07:${st.snoozes?'10':'00'}</b><span></span></div>
+          <div class="dial"><div class="sector"></div><div class="needle"></div></div>
+          <strong role="status"></strong>
+          <button id="a-off">停針　<span>OFF</span></button>
+          <button id="a-snooze">再瞓 10 分鐘</button>`;
+        room.after(dial); room.inert=true;
+        hand=dial.querySelector('.needle');zone=dial.querySelector('.sector');
+        feedback=dial.querySelector('strong');pips=dial.querySelector('.unlock span');
+        updatePips();newPass();
+        const off=dial.querySelector('#a-off');
+        off.onpointerdown=e=>{if(e.isPrimary && e.button===0){ e.preventDefault(); strike(); }};
+        off.onclick=e=>{if(e.detail===0)strike();};
+        dial.querySelector('#a-snooze').onclick=()=>{
+          if(st.over)return;
+          dial.remove();room.inert=false;st.panel=false;st.snoozes++;
+          OM.audio.bad();
+          if(st.snoozes>=2)return finish('snoozed-out');
+          st.ringing=false;st.quietT=2.2;
+          hint.textContent='zZz……（貪睡咗 10 分鐘）';
         };
       }
+      function onKey(e){
+        if(st.panel && e.code==='Space'){
+          e.preventDefault();
+          if(!e.repeat) strike();
+        }
+      }
+      document.addEventListener('keydown',onKey);
       host.querySelector('#a-rub').onclick = () => {
         if (st.rubCd > 0 || st.over) return;
         st.rubT = 1.6; st.rubCd = 3.5; st.elapsed += 3; setBlur();
@@ -105,15 +153,21 @@
         st.elapsed += dt;
         if (st.rubT > 0) { st.rubT -= dt; if (st.rubT <= 0) setBlur(); }
         if (st.rubCd > 0) st.rubCd -= dt;
-        if (st.panel && st.holding) {
-          st.hold += dt; st.offBtn.style.setProperty('--h', Math.min(1, st.hold / 0.8));
-          if (st.hold >= 0.8) { st.offWrap.remove(); st.panel = false; st.holding = false; finish('off'); return; }
-        } else if (st.panel && (st.panelT -= dt) <= 0) { st.offWrap.remove(); st.panel = false; hint.textContent = '你又矇咗……個鐘仲響緊！'; }
+        if (st.panel) {
+          if(st.freeze>0) {
+            st.freeze-=dt;
+            if(st.freeze<=0) newPass();
+          } else {
+            st.angle+=st.speed*st.direction*dt;
+            paintHand();
+          }
+        }
+        host.querySelector('#a-left').textContent=Math.max(0,Math.ceil(limit-st.elapsed))+'s';
         // the cat keeps knocking the alarm somewhere else
         if (!st.panel && st.ringing && (st.moveT -= dt) <= 0) { st.moveT = [7, 5.5, 4][diff]; moveAlarm(); }
         // the toy clock twitches now and then to fool you
         if ((st.fakeT -= dt) <= 0) { st.fakeT = 2 + Math.random() * 2; items.querySelectorAll('[data-obj=toy],[data-obj=phone]').forEach((b) => { b.classList.add('ringing'); setTimeout(() => b.classList.remove('ringing'), 600); }); }
-        host.querySelector('#a-rub').disabled = st.rubCd > 0;
+        host.querySelector('#a-rub').disabled = st.panel || st.rubCd > 0;
         if (!st.ringing) {
           st.quietT -= dt;
           if (st.quietT <= 0) { st.ringing = true; layout(); hint.textContent = '又響！今次撳啱個掣啦……'; }
@@ -131,16 +185,16 @@
         st.over = true;
         let delay = st.snoozes * 10, title, text, success = false;
         if (how === 'off') {
-          if (st.snoozes === 0 && st.elapsed <= 15) { success = true; title = '準時起身！'; text = '07:00 起身，時間充裕。'; }
+          if (st.snoozes === 0 && st.elapsed <= [15,12,10][diff]) { success = true; title = '準時起身！'; text = '07:00 起身，時間充裕。'; }
           else if (st.snoozes === 0) { success = true; delay += 5; title = '終於撳熄咗'; text = '摸咗好耐，遲咗 5 分鐘起身。'; }
           else { title = '撳錯貪睡……'; text = `遲咗 ${delay} 分鐘起身。`; }
         } else if (how === 'snoozed-out') { delay += 5; title = '貪睡兩次，瞓過籠！'; text = `遲咗 ${delay} 分鐘起身。`; }
         else { delay += 15; title = '鬧鐘自己停咗……'; text = `你瞓過籠，遲咗 ${delay} 分鐘起身。`; }
-        done({ success, wakeDelay: delay, snoozes: st.snoozes, how, title, text });
+        if(st.panel) dial.remove();
+        text+='　命中 '+st.hits+'/'+required+' · 失手 '+st.misses+' 次';
+        done({ hits:st.hits, misses:st.misses, success, wakeDelay: delay, snoozes: st.snoozes, how, title, text });
       }
-      const release = () => { if(st.holding) st.offBtn.onpointercancel(); };
-      document.addEventListener('officepause',release);
-      return () => { stop(); document.removeEventListener('officepause',release); };
+      return () => { stop(); document.removeEventListener('keydown',onKey); };
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

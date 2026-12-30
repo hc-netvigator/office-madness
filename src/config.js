@@ -82,10 +82,5 @@
       { max: 9, spawnEvery: 0.9, speed: [130, 180] },
     ],
 
-    bus: [ // per day (index 0 = Day 1)
-      { slack: 5.5, gap: [215, 290] },
-      { slack: 4.6, gap: [195, 265] },
-      { slack: 3.8, gap: [175, 240] },
-    ],
   };
 })(typeof window !== 'undefined' ? window : globalThis);

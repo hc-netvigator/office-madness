@@ -82,7 +82,7 @@
         const line=OM.g.pick(talk?['退款今日過數。','我哋已經核對過。','大家睇第三頁。','多謝你提我哋。']:['黃生又扮斷線。','幫我叫凍檸茶。','佢仲講緊呀？','我想放工呀！']);
         const limit=[2.45,2.0,1.6][d]-n*.03;
         el.innerHTML=`<div class="call"><small>●　LIVE　／　客戶視像會議</small>
-          <div>${OM.art.bust('me')}</div><b>${talk?'向客戶匯報':'同隔籬講'} · ${talk?'開咪':'靜音'}</b>
+          <div>${OM.pixel.bust('me')}</div><b>${talk?'向客戶匯報':'同隔籬講'} · ${talk?'開咪':'靜音'}</b>
           <p>「${line}」</p><i></i></div><div class="addresses">${button(1,'1　開咪')}${button(2,'2　靜音')}</div>`;
         const meter=el.querySelector('i');
         let live=null;

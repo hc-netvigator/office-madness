@@ -29,7 +29,7 @@
     pending: null,
     state: null,
 
-    init(state) { this.state = state; this.bindKeys(); this.fitHud(); },
+    init(state) { this.state = state; document.body.classList.add('in-story'); this.bindKeys(); this.fitHud(); },
     /* overlays sit below the HUD so 選單 always stays reachable */
     fitHud() {
       const set = () => document.documentElement.style.setProperty('--hudh', $('#hud').offsetHeight + 'px');
@@ -59,10 +59,12 @@
       if (p.type === 'choose') {
         let opt = typeof v === 'number' ? p.opts[v] : p.opts.find((o) => o.label === v || o.value === v || (typeof v === 'string' && o.label.includes(v)));
         if (!opt || opt.disabled) return false;
+        if(this.state)OM.world.log('me',opt.label);
+        OM.world.clear();
         this.pending = null; OM.audio.blip(); p.resolve(opt.value);
         return true;
       }
-      this.pending = null; p.resolve(v);
+      OM.world.clear(); this.pending = null; p.resolve(v);
       return true;
     },
 
@@ -70,6 +72,9 @@
       const s = this.state;
       if (!s) return;
       const C = OM.core;
+      const area=$('#scene').dataset.name;
+      const roomName={office:'宏圖偉業　12/F',bedroom:'睡房',home:'屋企',street:'巴士站',diner:'金記茶餐廳',pantry:'茶水間',lift:'升降機大堂',meeting:'會議室',roof:'天台'};
+      if(roomName[area])$('#caption').textContent=roomName[area];
       $('#hud-day').textContent = s.day ? `Day ${s.day}` : '入職前夜';
       $('#hud-clock').textContent = C.fmt(s.t);
       $('#hud-energy i').style.width = s.energy + '%';
@@ -87,20 +92,25 @@
         week.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i+1===s.day?'today':i<s.day?'past':''}"></i>`).join('');
       }
       const open = C.openTasks(s);
-      $('#hud-tasks').textContent = open.length ? `職涯 · ${open.length}` : '職涯';
+      $('#hud-tasks').textContent = `狀態 · Lv.${OM.rpg.level(s)}${OM.rpg.points(s)>0?' +':''}`;
+      $('#hud-tasks').setAttribute('aria-label',`角色狀態，${open.length} 個任務，${OM.rpg.points(s)} 點可分配`);
     },
 
     scene(name, caption) {
       const sc = $('#scene');
-      if (sc.dataset.name !== name) { sc.innerHTML = OM.art.scene(name); sc.dataset.name = name; }
+      if (sc.dataset.name !== name) { OM.world.scene(name); sc.dataset.name = name; }
       $('#caption').textContent = caption || '';
       this.hud();
     },
 
-    showBust(who) {
-      const b = $('#bust');
-      if (!who || !OM.art.bust(who)) { delete b.dataset.who; b.innerHTML = ''; b.className = ''; return; }
-      if (b.dataset.who !== who) { b.innerHTML = OM.art.bust(who); b.dataset.who = who; b.className = 'in'; }
+    actor(who) {
+      if(!this.state)return;
+      OM.world.approach(who);
+      OM.world.portrait(who);
+      const key=who+'Rel',s=this.state;
+      const job=OM.core.nextOpenTask(s);
+      $('#bond').textContent=key in s ? '♥ '+SPEAKERS[who].name+'　'+s[key] :
+        job ? job.name+'　'+Math.floor(job.progress/job.hours*100)+'%' : OM.career.ranks[s.rank][0];
     },
 
     /* register a waiting prompt; ui.abort() rejects it so the story can be restarted */
@@ -109,6 +119,7 @@
       this.pending = p;
     },
     abort(reason) {
+      OM.world.clear();
       if (this._gameCleanup) { try { this._gameCleanup(); } catch (e) { /* ignore */ } this._gameCleanup = null; }
       OM.audio.buzzStop();
       const ov = $('#overlay'); ov.hidden = true; ov.innerHTML = ''; ov.dataset.game = '';
@@ -120,15 +131,17 @@
     say(who, text) {
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
-        this.showBust(sp ? who : null);
+        OM.world.clear();
         $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ${sp ? '' : 'narr'}" data-testid="say">
             ${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}
             <p>${esc(text)}</p><span class="more" aria-hidden="true">▼</span>
           </div>`;
+        this.actor(who);
+        OM.world.log(who,text);
         const box = $('#dlg .line');
-        box.onclick = () => this.answer();
+        box.onclick = () => OM.world.busy ? OM.world.complete() : this.answer();
         this._wait({ type: 'say', who, text, resolve, reject });
         this.hud();
       });
@@ -141,10 +154,10 @@
       }
     },
 
-    choose(prompt, opts, who) {
+    choose(prompt, opts, who, explore=false) {
       return new Promise((resolve, reject) => {
         const sp = SPEAKERS[who];
-        this.showBust(sp ? who : null);
+        OM.world.clear();
         $('#dlg').scrollTop=0;
         $('#dlg').innerHTML = `
           <div class="line ask">${sp ? `<div class="who" style="--c:${sp.color}">${esc(sp.name)}</div>` : ''}<p>${esc(prompt)}</p></div>
@@ -152,7 +165,18 @@
             <button class="opt" data-i="${i}" ${o.disabled ? 'disabled' : ''}>
               <span class="k">${i + 1}</span><span class="l">${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.disabled && o.why ? `<small class="why">${esc(o.why)}</small>` : ''}</span>
             </button>`).join('')}</div>`;
-        $('#dlg').querySelectorAll('.opt').forEach((b) => { b.onclick = () => this.answer(+b.dataset.i); });
+        this.actor(who);
+        if(explore) OM.world.enable(opts);
+        if(opts.some(o=>o.optional)){
+          const more=document.createElement('details');
+          more.className='sidequests';
+          more.innerHTML='<summary>自由行動 · 同事、影印機、休息</summary>';
+          $('#dlg .opts').append(more);
+          $('#dlg').querySelectorAll('.opt').forEach((b,i)=>{if(opts[i].optional)more.append(b)});
+          more.ontoggle=()=>{if(more.open)more.scrollIntoView({block:'nearest'})};
+        }
+        if(who) OM.world.log(who,prompt);
+        $('#dlg').querySelectorAll('.opt').forEach((b) => { b.onclick = () => OM.world.choose(+b.dataset.i); });
         this._wait({ type: 'choose', prompt, opts, resolve, reject, labels: opts.map((o) => o.label) });
         this.hud();
       });

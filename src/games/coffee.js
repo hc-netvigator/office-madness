@@ -19,7 +19,7 @@
       host.innerHTML = `<div class="cf">
         <div class="qmhead"><div><small>茶水間</small><b id="c-round">第 1 杯</b></div><div class="qmtime" id="c-time">${dur}</div></div>
         <div class="qmbar"><i id="c-bar"></i></div>
-        <div class="bq"><div class="bust">${OM.art.bust('wong')}</div><div class="bubble" id="c-bubble">……</div></div>
+        <div class="bq"><div class="bust">${OM.pixel.bust('wong')}</div><div class="bubble" id="c-bubble">……</div></div>
         <div class="cfmake" id="c-make"></div>
         <button class="btn primary" id="c-go" disabled>沖好，拎入去！</button>
         <div class="qmfoot"><span id="c-score">啱 0 · 錯 0</span><span id="c-perfect">完美 0 杯</span></div>

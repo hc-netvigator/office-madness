@@ -76,18 +76,30 @@ t('finishing early returns unused time', () => {
 });
 t('3h report at 100% needs exactly 3h', () => { const r = C.workOn({ hours: 3, progress: 0 }, 180, 1); eq(r.finished, true); eq(r.used, 180); });
 
-console.log('Bus generator: never an impassable wall');
-t('10,000 random rows + band enforcement keep a free lane', () => {
-  for (let run = 0; run < 200; run++) {
-    let list = [];
-    for (let i = 0; i < 50; i++) {
-      list.forEach((o) => { o.y += 80 + Math.random() * 120 * (1 - o.sp); });
-      list.push(...OM.busLogic.makeRow());
-      OM.busLogic.enforceBand(list);
-      if (OM.busLogic.blockedAll(list)) throw new Error(`wall formed in run ${run}`);
-      list = list.filter((o) => o.y < 800);
+const B=OM.busLogic;
+t('Both orientations and all three courses can be finished using normal jumps',()=>{
+  for(const d of [0,1,2])for(const sign of [-1,1]){
+    const s=B.create(d,sign);
+    let goal=1;
+    while(!s.over){
+      const p=s.pads[goal];
+      const dx=p.x-s.x,dz=p.z-s.z;
+      const jump=s.ground>=0&&dz<=5.08;
+      B.step(s,1/120,{jump,x:Math.max(-1,Math.min(1,dx*2)),z:Math.max(0,Math.min(1,dz*3))});
+      if(s.ground===goal)goal++;
+      eq(s.hits,0,'lost footing at '+goal);
     }
+    ok(s.success);
   }
+});
+t('A fall returns to the last flag without resetting time',()=>{
+  const s=B.create(1);s.cp=4;s.ground=-1;s.y=-4;
+  B.step(s,.01,{x:0,z:0});eq(s.ground,4);eq(s.z,20);eq(s.hits,1);ok(s.t>0);
+});
+t('Orange platforms collapse and the bus departs at the deadline',()=>{
+  const s=B.create(2),p=s.pads[7];Object.assign(s,{ground:7,x:p.x,z:p.z,y:p.y});p.life=.02;
+  for(let i=0;i<3000;i++)B.step(s,.01,{x:0,z:0});
+  ok(s.over&&!s.success&&s.hits===1);
 });
 
 console.log('Look Busy rules');
