@@ -1,0 +1,10 @@
+PASS BGM waits for user gesture
+PASS real decoded recording plays and loops
+PASS master mute pauses BGM
+PASS settings pauses soundtrack
+PASS independent music and SFX setting
+PASS pause menu pauses BGM
+PASS settings persist but reload requires a gesture
+PASS mobile mixer panel fits
+PASS all realistic event cues callable
+PASS no runtime errors

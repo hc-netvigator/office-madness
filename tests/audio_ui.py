@@ -1,0 +1,43 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os
+BASE=Path(__file__).resolve().parent.parent
+def check(label,cond):
+    assert cond,label
+    print('PASS',label,flush=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(channel=os.getenv('CHROME_CHANNEL','chrome'))
+    p=b.new_page(viewport={'width':1280,'height':800},device_scale_factor=1)
+    p.set_default_timeout(15000);errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(os.getenv('OFFICE_URL',(BASE/'dist/index.html').as_uri()))
+    p.wait_for_function("OM.ui.pending?.prompt==='放工大作戰'")
+    check('BGM waits for user gesture',p.evaluate("!!document.querySelector('#office-bgm') && document.querySelector('#office-bgm').paused"))
+    p.locator('#dlg .opt').filter(has_text='小遊戲挑戰').first.click()
+    p.wait_for_function("!document.querySelector('#office-bgm').paused && document.querySelector('#office-bgm').duration>30")
+    p.wait_for_function("document.querySelector('#office-bgm').currentTime>0.1")
+    check('real decoded recording plays and loops', p.evaluate("document.querySelector('#office-bgm').loop && document.querySelector('#office-bgm').currentTime>0.1"))
+    p.locator('#mute').click()
+    check('master mute pauses BGM',p.evaluate("OM.audio.muted && document.querySelector('#office-bgm').paused"))
+    p.locator('#mute').click()
+    p.wait_for_function("!document.querySelector('#office-bgm').paused")
+    p.locator('#audio-settings').click()
+    p.wait_for_selector('#music-volume')
+    check('settings pauses soundtrack',p.evaluate("document.querySelector('#office-bgm').paused"))
+    p.locator('#music-volume').fill('34')
+    p.locator('#effect-volume').fill('71')
+    check('independent music and SFX setting',p.evaluate("OM.audio.settings.music===0.34 && OM.audio.settings.effects===0.71 && Math.abs(document.querySelector('#office-bgm').volume-0.34)<.001"))
+    p.locator('#audio-close').click()
+    p.wait_for_function("!document.querySelector('#office-bgm').paused")
+    p.locator('#hud-menu').click();p.wait_for_selector('#menu:not([hidden])')
+    check('pause menu pauses BGM',p.evaluate("document.querySelector('#office-bgm').paused"))
+    p.locator('#menu [data-a=close]').click()
+    p.wait_for_function("!document.querySelector('#office-bgm').paused")
+    p.reload()
+    p.wait_for_function("OM.ui.pending?.prompt==='放工大作戰'")
+    check('settings persist but reload requires a gesture',p.evaluate("OM.audio.settings.music===0.34 && OM.audio.settings.effects===0.71 && document.querySelector('#office-bgm').paused"))
+    p.locator('#audio-settings').click()
+    p.set_viewport_size({'width':390,'height':844})
+    check('mobile mixer panel fits',p.evaluate("document.querySelector('#menu .card').scrollWidth<=document.querySelector('#menu .card').clientWidth+1"))
+    check('all realistic event cues callable',p.evaluate("['stamp','typeKey','pour','impact','jump','punch','warning','step','alarm','cough','slap'].every(k=>typeof OM.audio[k]==='function')"))
+    check('no runtime errors',not errors)
+    b.close()

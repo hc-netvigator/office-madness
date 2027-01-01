@@ -1,0 +1,71 @@
+---- tests/boss.test.js
+Boss directives: variety, timing, skill gates, idempotence, save-safe history, time, trust, rework and migration passed.
+---- tests/commute.test.js
+Commuter simulation: bridge, barriers, puddles, channel, pedestrians, cars, signals, checkpoints, time and finish passed.
+---- tests/commute_routes.test.js
+PASS difficulty 0 orientation -1 time 14.2 jumps 4
+PASS difficulty 0 orientation 1 time 14.2 jumps 4
+PASS difficulty 1 orientation -1 time 14.2 jumps 4
+PASS difficulty 1 orientation 1 time 14.2 jumps 4
+PASS difficulty 2 orientation -1 time 14.2 jumps 4
+PASS difficulty 2 orientation 1 time 14.2 jumps 3
+---- tests/logic.test.js
+  ok   Every work cycle uses all nine games and spaces repeats across cycles
+  ok   A legacy checkpoint uses existing favours without resetting money
+  ok   Review thresholds, missed promotion recovery and warning cap
+  ok   Relationship bounds and penalty floor
+Clock & deadlines
+  ok   fmt formats absolute minutes
+  ok   "before 09:00" is strict: done at 09:00 is late
+Sleep
+  ok   8 hours, no bite = 100
+  ok   bite costs 30 points
+  ok   5 hours sleep is "poor"
+  ok   worse sleep → more blur, monotonic
+  ok   blur never exceeds 8px (still playable)
+Commute & lateness
+  ok   clean morning arrives 08:45 (15 min buffer)
+  ok   one snooze alone does not make you late
+  ok   missed bus alone = 5 min late (minor tier)
+  ok   taxi after missed bus recovers time
+  ok   31+ min late gives a warning
+  ok   lateness tiers are proportional
+Work
+  ok   efficiency range 0.5–1.5 when played
+  ok   low energy reduces efficiency
+  ok   finishing early returns unused time
+  ok   3h report at 100% needs exactly 3h
+  ok   A continuous route includes a skybridge and realistic jumpable obstacles
+  ok   A traffic collision returns to the curb and preserves elapsed time
+  ok   The bus departs when the countdown expires
+Look Busy rules
+  ok   genuine worker never gets punished
+  ok   bluffing with low progress backfires (earlier deadline)
+  ok   caught slacking + bluff is the worst option
+Office Escape simulation
+  ok   map is rectangular and has S and E
+  ok   a path exists from desk to lift
+  ok   every patrol waypoint is reachable
+  ok   standing still at the desk until the end = caught or late, never escaped
+  ok   walls block sight (boss in office cannot see the desk)
+  ok   the lift does nothing without punching out
+  ok   reaching the lift before 18:00 does not count
+       bot result: {"escaped":true}
+  ok   a cautious bot can win the escape (winnability)
+
+35 passed, 0 failed
+---- tests/politics.test.js
+Office Politics: profiles, routines, event bounds, persistent seed, skill odds, credit theft, workload and help, deterministic resolution, and migration passed.
+All 144 politics outcome paths tested with/without open work; routine locations are walkable.
+---- tests/progression-integration.test.js
+Integration: training, effective charisma, social bonus, work efficiency and migrated gear passed
+---- tests/progression.test.js
+Equipment catalog, purchases, slots, migration, effective stats, mission success/failure, repeat limits, time/energy and rewards passed
+---- tests/quick.test.js
+Quick challenge: real choice deltas, deadline preservation, no duplicate finishes, fresh replay and scenario rotation passed.
+108 scenario/decision/exit paths passed.
+---- tests/rpg.test.js
+RPG progression, migration, daily limits, training and effects passed
+---- tests/specialist.test.js
+Five new specialist skills: training, migration, technical chances/timer, mission rewards/time, leadership support, stealth simulation, negotiation threshold verified.
+Active delegation spends time and colleague goodwill, removes real work, once per day.

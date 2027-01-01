@@ -1,7 +1,7 @@
 /* Office Madness — game flow. Days are async scripts over one authoritative clock (state.t). */
 (function (root) {
   const OM = (root.OM = root.OM || {});
-  const C = OM.core, CFG = OM.CONFIG, ui = OM.ui, S = OM.STORY, R = OM.rpg;
+  const C = OM.core, CFG = OM.CONFIG, ui = OM.ui, S = OM.STORY, R = OM.rpg, B = OM.boss, P = OM.progression, O = OM.politics;
   const SAVE_KEY = 'office-madness-save-v1';
   let st = null, dayStart = null;
 
@@ -24,7 +24,7 @@
   }
   const earn=(key,n)=>gainXP(()=>R.award(st,key,n));
   const earnDaily=(key,n,cap)=>gainXP(()=>R.daily(st,key,n,cap));
-  const workEff=(mode,perf,location)=>Math.min(1.75,Math.round(C.efficiency({mode,perf,energy:st.energy,location})*R.workMultiplier(st)*100)/100);
+  const workEff=(mode,perf,location)=>Math.min(P.workMultiplier(st)>1?2:1.75,Math.round(C.efficiency({mode,perf,energy:st.energy,location})*R.workMultiplier(st)*100)/100);
   const spend = (amount, why) => { st.money -= amount; log().events.push(`${why} −$${amount}`); ui.deltas([['$', -amount]]); };
   function addTask(key, due, extra = {}) {
     const def = S.tasks[key];
@@ -71,7 +71,7 @@
 
   /* ---------------- work ---------------- */
   const WORK_GAMES = {
-    quickmath: { title: 'Excel 地獄：快速計數', body: () => `<p>45 秒內盡量答啱。<b>連續答啱會升級</b>（★ → ★★★）。答得越快越準，用嘅時間越少。</p><p class="small">鍵盤 1–4 或者直接撳答案。${st.analysis >= CFG.work.hintAt ? '你嘅分析技能會刪走一個錯答案。' : `分析技能到 ${CFG.work.hintAt} 會解鎖提示（而家 ${st.analysis}）。`}</p>` },
+    quickmath: { title: 'Excel 地獄：快速計數', body: () => `<p>45 秒內盡量答啱。<b>連續答啱會升級</b>（★ → ★★★）。答得越快越準，用嘅時間越少。</p><p class="small">鍵盤 1–4 或者直接撳答案。${R.effective(st,'analysis') >= CFG.work.hintAt ? '你嘅分析技能會刪走一個錯答案。' : `分析技能到 ${CFG.work.hintAt} 會解鎖提示（而家 ${R.effective(st,'analysis')}）。`}</p>` },
     emails: { title: 'Email 分類', body: () => '<p>老細、客戶、公司部門 → <b>要做</b>；廣告、中獎、可疑連結 → <b>刪走</b>。</p><p class="small">左右掃張卡、撳掣，或者 ← →。小心扮老細嘅呃人 email。</p>' },
     stamp: { title: '蓋印大作戰', body: () => '<p>文件喺輸送帶上面行。<b>只有「請批核」</b>行入黃色框嗰陣先蓋印。越嚟越快。</p><p class="small">撳「蓋印！」、撳輸送帶，或者空白鍵。蓋錯辭職信，後果自負。</p>' },
     coffee: { title: '老細嘅咖啡', body: () => '<p>記住黃經理點咩咖啡，然後<b>憑記憶</b>沖返出嚟。</p><p class="small">第二杯開始，佢會中途改主意。</p>' },
@@ -110,8 +110,9 @@
     if (mode === 'game'||mode==='game-short') {
       st.workHistory = [...(st.workHistory || []), game].slice(1 - workIds.length);
       st.workCycle = ((st.workCycle || 0) + 1) % workIds.length;
-      const r = await ui.runGame(game, { taskName: task.name, kind: task.kind, analysis: st.analysis, ...(OM.officeGames[game] ? {diff: storyDifficulty()} : {}) }, {
-        tag: `工作 · 呢局代表最多 ${C.fmtDur(minutes)}`, title: G.title, body: G.body(),
+      const technical=['printer','server','phone'].includes(game);
+      const r = await ui.runGame(game, { taskName: task.name, kind: task.kind, analysis: R.effective(st,'analysis'), ...(OM.officeGames[game] ? {diff: storyDifficulty()} : {}), ...(technical?{duration:OM.officeGames[game].duration+R.technicalSeconds(st)}:{}) }, {
+        tag: `工作 · 呢局代表最多 ${C.fmtDur(minutes)}`, title: G.title, body: G.body()+(technical&&R.technicalSeconds(st)?'<p class="small">IT 技術加成：+'+R.technicalSeconds(st)+' 秒</p>':''),
       });
       perf = r.perf;
       eff = workEff('game',perf,location);
@@ -167,10 +168,10 @@
       if(drink==='coffee'){spend(18,'咖啡');adv(15);change([['energy',14,'精神']]);}
       ui.scene('office','返回辦公室');return;
     }
-    adv(10);
+    adv(Math.max(5,Math.round(10*R.missionTimeMultiplier(st))));
     if(id==='printer'){
       const g=challenges.find(g=>g.id==='printer');
-      const r=await ui.runGame('printer',{diff:storyDifficulty()},{title:g.title,body:g.body,tag:'影印房 · 幫手'});
+      const r=await ui.runGame('printer',{diff:storyDifficulty(),duration:OM.officeGames.printer.duration+R.technicalSeconds(st)},{title:g.title,body:g.body,tag:'影印房 · 幫手'});
       if(r.success){rel('lingRel',4);earn('printer:'+st.day,10);await ui.say('ling','多謝！終於印得返張「此機暫停使用」。');}
       else await ui.say('sys','影印機吞埋張報修表。你同佢打成平手。');
       return;
@@ -207,9 +208,67 @@
     }else{rel('mayRel',-2);await ui.say('may','好啦。咁我返去睇住部影印機。');}
   }
 
+  async function bossDirective(ev) {
+    // This is a real conversation with the boss, not a popup over a mini-game.
+    await ui.say('wong',ev.quote);
+    const choice=await ui.choose('荒謬管理令 · '+ev.title,B.choices(st,ev),'wong');
+    const r=B.resolve(st,ev,choice);
+    if(!r)return;
+    ui.hud();ui.deltas(r.deltas);
+    if(r.rework)ui.toast('重做：'+r.task+' +'+C.fmtDur(r.rework*60),'task');
+    if(r.skill)earn('boss-directive:'+ev.id,8);
+    await ui.say('sys',r.line);
+  }
+
+  async function politicalEvent(ev) {
+    await ui.say(ev.who,ev.text);
+    const choice=await ui.choose('辦公室政治 · '+ev.title,O.choices(st,ev),ev.who);
+    const r=O.resolve(st,ev,choice);
+    if(!r)return;
+    ui.hud();ui.deltas(r.deltas||[]);
+    if(r.workMinutes)ui.toast((r.workMinutes>0?'同事分擔 ':'額外重做 ')+Math.abs(r.workMinutes)+' 分鐘','task');
+    await ui.say('sys',r.line);
+    await resolveDue();
+  }
+  function missionText(m){
+    return '成功率 '+P.chance(st,m.id)+'% · '+P.duration(st,m)+' 分鐘 · 精神 −'+P.energyCost(st,m)+' · 成功 $'+P.reward(st,m)+' / '+m.xp+' XP';
+  }
+  async function missionBoard(endT){
+    const v=await ui.choose('任務板 · 揀一份額外任務（每日最多兩次）',[
+      ...P.MISSIONS.map(m=>{const a=P.available(st,m.id,endT);return {label:m.name,sub:missionText(m)+' · 能力：'+m.skills.map(skill=>R.SKILLS.find(x=>x.key===skill)?.name||skill).join('/')+' · '+m.description,value:m.id,disabled:!a.ok,why:a.reason}}),
+      {label:'返回辦公室',value:'back'}
+    ]);
+    if(v==='back')return;
+    const m=P.MISSIONS.find(a=>a.id===v);
+    const r=P.attempt(st,v,endT);
+    if(!r.ok){ui.toast(r.reason,'down');return}
+    ui.hud();ui.deltas((r.changes||[]).map(([key,delta,label])=>[label,delta]));
+    await ui.card({title:r.success?'任務成功！':'任務失敗',tone:r.success?'win':'review',
+      body:`<h3>${OM.esc(m.name)}</h3><p>判定成功率 ${r.chance}% · 用時 ${r.minutes} 分鐘 · 精神 −${r.energy}</p><ul class="sum"><li><span>現金</span><b>${r.money>=0?'+':''}$${r.money}</b></li><li><span>經驗值</span><b>+${r.xp} XP</b></li><li><span>當前精神</span><b>${st.energy}/100</b></li></ul><p class="small">${(r.changes||[]).filter(([k])=>k!=='energy').map(([k,d,l])=>OM.esc(l)+' '+(d>0?'+':'')+d).join(' · ')}</p><p>${r.success?'能力同裝備幫到你！':'白做一場，時間同精神照扣。下一份任務可以再試。'}</p>`});
+    await resolveDue();
+  }
+
+  async function delegateWork(endT){
+    const options=Object.entries(OM.career.team).map(([key,name])=>{
+      const a=P.canDelegate(st,key,endT);
+      return {label:name,sub:a.ok?'分擔「'+a.task.name+'」 '+a.workMinutes+' 分鐘 · 交接用 15 分鐘 · 好感 −2':'好感 '+st[key]+' / 35',value:key,disabled:!a.ok,why:a.reason};
+    });
+    const v=await ui.choose('領導技能 · 邀請同事分工（每日一次）',[...options,{label:'自己完成',value:'back'}]);
+    if(v==='back')return;
+    const r=P.delegate(st,v,endT);
+    if(r.ok){ui.hud();await ui.say('sys',OM.career.team[v]+' 幫你分擔「'+r.task+'」 '+r.workMinutes+' 分鐘，交接用咗 15 分鐘。');await resolveDue();}
+  }
+
   async function workBlock(endT, { encounter = null } = {}) {
     let encountered = false, evented = false;
     while (st.t < endT - 4 && !st.over) {
+      const directive=B.next(st,endT);
+      if(directive){
+        await bossDirective(directive);
+        if(st.t>=endT-4)break;
+      }
+      const political=O.next(st,endT);
+      if(political){await politicalEvent(political);if(st.t>=endT-4||st.over)break}
       if (endT-st.t>=45 && !evented && (log().events.filter((e) => e === 'event').length < 2) && Math.random() < 0.4) {
         evented = true; log().events.push('event');
         await officeEvent();
@@ -221,12 +280,18 @@
       else opts.push({ label: '執下 file、預備聽日嘅嘢', sub: '真係做緊嘢，不過冇咩新進度', value: 'prep' });
       opts.push({ label: '摸魚：睇片、上網', sub: '精神 +10，但可能俾人捉到', value: 'slack' });
       const available=endT-st.t;
-      const extra=['may','keung','ling','jason','printer','pantry'].filter(k=>!log().visited?.includes(k)&&available>=(k==='pantry'?15:10));
+      if(task&&available>=15&&!st.progression?.days?.[String(st.day)]?.delegation)opts.push({label:'🤝 領導技能：請同事分工',sub:'領導力 ≥ 30、好感 ≥ 35 · 交接 15 分鐘',value:'delegateWork'});
+      if(P.MISSIONS.some(m=>P.available(st,m.id,endT).ok))opts.push({label:'📋 接額外任務',sub:'成功率由能力值及裝備決定 · 賺現金及 XP',value:'missions'});
+      if(available>=10&&!log().officeShop)opts.push({label:'🛍 裝備商店',sub:'網購衣服、手提電腦及配件 · 10 分鐘',value:'equipmentShop'});
+      const extra=['may','keung','ling','jason','printer','pantry'].filter(k=>!log().visited?.includes(k)&&available>=(k==='pantry'?15:Math.max(5,Math.round(10*R.missionTimeMultiplier(st)))));
       for(const key of extra){
         const name=key==='pantry'?'去茶水間小休':key==='printer'?'用影印機':('搵 '+OM.pixel.people[key][0]);
-        opts.push({optional:true,label:name,sub:key==='pantry'?'飲水或咖啡 · 每日一次':key==='printer'?'幫同事清卡紙 · 10 分鐘':'傾偈 · 10 分鐘',value:key});
+        opts.push({optional:true,label:name,sub:key==='pantry'?'飲水或咖啡 · 每日一次':key==='printer'?'幫同事清卡紙 · '+Math.max(5,Math.round(10*R.missionTimeMultiplier(st)))+' 分鐘':O.routine(st,key).label+' · 傾偈 '+Math.max(5,Math.round(10*R.missionTimeMultiplier(st)))+' 分鐘',value:key});
       }
       const choice = await ui.choose(`${C.fmt(st.t)} — ${C.fmt(endT)}：點用呢段時間？`, opts, null, true);
+      if(choice==='delegateWork'){await delegateWork(endT);continue}
+      if(choice==='missions'){await missionBoard(endT);continue}
+      if(choice==='equipmentShop'){log().officeShop=true;adv(10);await equipmentShop();continue}
       if(extra.includes(choice)){
         (log().visited??=[]).push(choice);
         await visitDesk(choice);
@@ -469,7 +534,7 @@
       if (st.day === 3 && st.flags.escapedToday && !done.has('drinks')) opts.push({ label: `同 May、肥強去飲嘢（$${CFG.prices.drinks}，2 個鐘）`, sub: '慶祝準時放工！同事關係 ++', value: 'drinks', disabled: !C.canAfford(st, CFG.prices.drinks), why: '唔夠錢' });
       if (!done.has('relax')) opts.push({ label: '煲劇打機（1 個鐘）', sub: '放鬆啲，今晚瞓得好啲', value: 'relax' });
       if (!done.has('course')) opts.push({ label: `上網學 Excel（$${CFG.prices.course}，90 分鐘）`, sub: '分析技能 +6（到 30 解鎖答題提示）', value: 'course', disabled: !C.canAfford(st, CFG.prices.course), why: '唔夠錢' });
-      if (!done.has('shop')) opts.push({ label: '網購（10 分鐘）', sub: '蚊怕水、智能鬧鐘', value: 'shop' });
+      if (!done.has('shop')) opts.push({ label: '網購（10 分鐘）', sub: '衣服、電腦、配件、蚊怕水及智能鬧鐘', value: 'shop' });
       opts.push({ label: '瞓覺', sub: `而家瞓，可以瞓 ${Math.round(((C.at(st.day + 1, CFG.clock.wake) - st.t) / 60) * 10) / 10} 個鐘`, value: 'sleep' });
       const v = await ui.choose(`${C.fmt(st.t)}，屋企。今晚做咩？`, opts,null,true);
       if (v === 'sleep') break;
@@ -481,15 +546,43 @@
     }
   }
 
+  const gearDetails=i=>[...Object.entries(i.stats).map(([k,v])=>(R.SKILLS.find(x=>x.key===k)?.name||k)+' +'+v),...(i.efficiency?['工作效率 +'+Math.round(i.efficiency*100)+'%']:[])].join(' · ');
+  async function equipmentShop() {
+    for(;;){
+      const slot=await ui.choose('裝備商店 · '+currency(Math.floor(st.money)),[
+        ...Object.entries(P.SLOTS).map(([key,label])=>({label:typeof label==='string'?label:key,sub:'查看裝備及價錢',value:key})),
+        {label:'離開商店',value:'back'}
+      ]);
+      if(slot==='back')return;
+      for(;;){
+        const items=P.ITEMS.filter(i=>i.slot===slot);
+        const v=await ui.choose('揀選裝備 · '+currency(Math.floor(st.money)),[
+          ...items.map(i=>({label:i.name+(P.equipped(st,i.id)?' ✓ 裝備中':P.owned(st,i.id)?' · 已擁有':' · $'+i.price),
+            sub:gearDetails(i)+' · '+i.description+(P.owned(st,i.id)?' · 免費切換':' · 購買後自動裝備'),value:i.id,disabled:P.equipped(st,i.id)||(!P.owned(st,i.id)&&st.money<i.price),why:P.equipped(st,i.id)?'已裝備':'唔夠錢'})),
+          {label:'卸下此類裝備',value:'unequip'}, {label:'返回分類',value:'back'}
+        ]);
+        if(v==='back')break;
+        if(v==='unequip'){P.unequip(st,slot);ui.hud();continue}
+        const item=items.find(i=>i.id===v);
+        const r=P.owned(st,v)?P.equip(st,v):P.buy(st,v);
+        if(r.ok){
+          ui.toast(item.name+' 已裝備','up');if(r.paid)ui.deltas([['$',-r.paid]]);
+          ui.hud();
+        }else ui.toast(r.reason,'down');
+      }
+    }
+  }
   async function shop(done) {
     adv(10);
     for (;;) {
       const v = await ui.choose(`網購。你有 $${st.money}。`, [
         { label: `蚊怕水（$${CFG.prices.repellent}）`, sub: '之後兩晚唔使拍蚊', value: 'rep', disabled: !C.canAfford(st, CFG.prices.repellent) || st.upgrades.repellentNights > 0, why: st.upgrades.repellentNights > 0 ? '已經有' : '唔夠錢' },
         { label: `智能鬧鐘（$${CFG.prices.smartAlarm}）`, sub: '會發光同震，朝早清楚一級', value: 'alarm', disabled: !C.canAfford(st, CFG.prices.smartAlarm) || st.upgrades.smartAlarm, why: st.upgrades.smartAlarm ? '已經有' : '唔夠錢' },
+        { label: 'RPG 裝備商店',sub:'衣服、手提電腦、配件 · 提升能力及工作效率',value:'gear' },
         { label: '唔買喇', value: 'back' },
       ]);
       if (v === 'back') break;
+      if(v==='gear')await equipmentShop();
       if (v === 'rep') { spend(CFG.prices.repellent, '蚊怕水'); st.upgrades.repellentNights = 2; }
       if (v === 'alarm') { spend(CFG.prices.smartAlarm, '智能鬧鐘'); st.upgrades.smartAlarm = true; }
     }
@@ -521,6 +614,8 @@
     }).join('');
     const hr = S['d' + st.day] && S['d' + st.day].hr;
     const grade = dayGrade(L, hrs);
+    const directive=st.boss.history.find(h=>h.day===st.day);
+    const missions=P.today(st).results, political=st.politics.history.find(h=>h.day===st.day);
     await ui.card({
       title: `Day ${st.day} 完`,
       body: `<div class="grade ${grade.g}">${grade.g}</div><p class="big">${grade.label}</p><ul class="sum">
@@ -534,6 +629,9 @@
           <li><span>Boss 信任</span><b>${st.trust}</b></li>
           <li><span>警告</span><b>${st.warnings} / ${CFG.maxWarnings}</b></li>
         </ul>
+         ${missions.length?`<h3>額外任務 · ${missions.filter(r=>r.success).length}/${missions.length} 成功</h3><ul class="sum">${missions.map(r=>`<li><span>${OM.esc(P.MISSIONS.find(m=>m.id===r.id).name)} · ${r.success?'成功':'失敗'}</span><b>+$${r.money} · ${r.xp} XP</b></li>`).join('')}</ul>`:''}
+         ${political?`<h3>今日辦公室政治</h3><p><b>${OM.esc(political.title)}</b> · ${OM.esc(political.line)}</p>`:''}
+         ${directive ? `<h3>今日荒謬管理令</h3><p><b>${OM.esc(directive.title)}</b> · 浪費 ${C.fmtDur(directive.minutes)}${directive.rework?' · 額外重做 '+C.fmtDur(directive.rework*60):''}</p>` : ''}
         ${tasks ? `<h3>工作</h3><ul class="sum">${tasks}</ul>` : ''}
         ${hr ? `<p class="hrmail">${OM.esc(hr)}</p>` : ''}`,
       button: st.day===7?'睇結局':'瞓覺',
@@ -544,7 +642,7 @@
   async function day1() {
     await ui.lines(S.d1.arrive);
     await ui.lines(S.d1.jason);
-    await ui.say('sys','你係着藍衫嗰個。撳地板可以行，撳人名就會行埋去傾偈。搵同事一次用 10 分鐘，行路唔扣時間。');
+    await ui.say('sys','你係由自己張枱出發嗰個。撳地板可以行，撳人名就會行埋去傾偈。搵同事通常用 10 分鐘，時間管理可以縮短；行路唔扣時間。');
     addTask('exp', C.at(1, CFG.clock.offTime));
     setT(C.at(1, 9 * 60 + 15));
     await workBlock(C.at(1, CFG.clock.lunchStart));
@@ -608,14 +706,14 @@
     for (;;) {
       const v = await ui.choose('你點回應？', [
         { label: '「好，冇問題。」', value: 'ok' },
-        ...(used.has('neg') ? [] : [{ label: '「可唔可以聽日 lunch 前畀你？」', sub: `要 Boss 信任夠高（而家 ${st.trust}）`, value: 'neg' }]),
+        ...(used.has('neg') ? [] : [{ label: '「可唔可以聽日 lunch 前畀你？」', sub: `要 Boss 信任 ≥ ${R.negotiationThreshold(st,55)}（而家 ${st.trust}）`, value: 'neg' }]),
         ...(used.has('may') ? [] : [{ label: '「May 可唔可以幫手整 chart 嗰部分？」', sub: '要同 May 關係夠好', value: 'may' }]),
         ...(used.has('ask') ? [] : [{ label: '「其實份 presentation 想講咩？」', value: 'ask' }]),
       ], 'me');
       if (v === 'ok') break;
       used.add(v);
       if (v === 'neg') {
-        if (st.trust >= 55) { deck.due = C.at(3, 12 * 60); await ui.say('wong', '……都得，lunch 前，唔好再遲。'); ui.toast('死線改咗：Day 3 12:00 前', 'up'); }
+        if (st.trust >= R.negotiationThreshold(st,55)) { deck.due = C.at(3, 12 * 60); await ui.say('wong', '……都得，lunch 前，唔好再遲。'); ui.toast('死線改咗：Day 3 12:00 前', 'up'); }
         else { await ui.say('wong', '管理層 10 點開會喎！你諗下先講啦。'); change([['trust', -2, 'Boss 信任']]); }
       } else if (v === 'may') {
         if (st.mayRel >= 32) { deck.hours -= 1; await ui.lines([['may', '……好啦。我幫你整埋啲 chart。'], ['may', '你欠我一餐飯。']]); change([['mayRel', -6, 'May 好感']]); ui.toast('Presentation 少做 1 個鐘', 'up'); }
@@ -683,9 +781,9 @@
     await ui.lines(S.d3.jasonCaught);
     setT(C.at(3, CFG.clock.assignTime));
     ui.scene('office', '17:55');
-    const r = await ui.runGame('escape', { packed: !!st.flags.packed, showRoute: !!st.flags.showRoute, keungSignal: !!st.flags.keungSignal }, {
+    const r = await ui.runGame('escape', { packed: !!st.flags.packed, showRoute: !!st.flags.showRoute, keungSignal: !!st.flags.keungSignal, stealthMultiplier:R.stealthMultiplier(st) }, {
       tag: 'Day 3 · 17:55', title: '放工大逃亡',
-      body: '<p>由你張枱（左下）出發。<b>18:00 先打到卡</b>：打卡機喺茶水間（左上），打完卡再去 <b>Lift</b>（右上）。18:00 前要搵位匿埋。</p><p>黃色扇形 = 黃經理視線。間格板、牆、雪櫃、影印機會擋住視線。<b>企喺盆栽度唔郁</b>就唔會俾人見到。衝會快啲，但會整出聲。</p><p class="small">手機：左下搖桿 + 「衝」。電腦：WASD / 方向鍵 + Shift。打卡企定 0.8 秒，到咗 lift 企定 1.6 秒等開門。17:58 之後黃經理會行去 lift 嗰頭搵人。</p>',
+      body: '<p>由你張枱（左下）出發。<b>18:00 先打到卡</b>：打卡機喺茶水間（左上），打完卡再去 <b>Lift</b>（右上）。18:00 前要搵位匿埋。</p><p>黃色扇形 = 黃經理視線。間格板、牆、雪櫃、影印機會擋住視線。<b>企喺盆栽度唔郁</b>就唔會俾人見到。衝會快啲，但會整出聲。</p><p class="small">手機：左下搖桿 + 「衝」。電腦：WASD / 方向鍵 + Shift。打卡企定 0.8 秒，到咗 lift 企定 1.6 秒等開門。17:58 之後黃經理會行去 lift 嗰頭搵人。</p>'+ (R.stealthMultiplier(st)<1?'<p class="small">潛行技能：被發現速度 −'+Math.round((1-R.stealthMultiplier(st))*100)+'%</p>':''),
     });
     setT(C.at(3, CFG.clock.offTime));
     if (r.escaped) {
@@ -707,12 +805,12 @@
     const allDone = !C.openTasks(st).some((t) => t.due <= C.at(3, CFG.clock.offTime));
     const v = await ui.choose('你點應？', [
       { label: '「好……」（接受）', value: 'accept' },
-      { label: '「可唔可以聽日下晝先畀你？」', sub: '要今日啲嘢做晒 + 信任 ≥ 50', value: 'neg' },
-      { label: '「呢啲 Jason 最熟，交畀佢會快啲。」', sub: '要信任 ≥ 60', value: 'jason' },
+      { label: '「可唔可以聽日下晝先畀你？」', sub: '要今日啲嘢做晒 + 信任 ≥ '+R.negotiationThreshold(st,50), value: 'neg' },
+      { label: '「呢啲 Jason 最熟，交畀佢會快啲。」', sub: '要信任 ≥ '+R.negotiationThreshold(st,60), value: 'jason' },
       { label: '「唔好意思，我今晚有約，要準時走。」', sub: allDone ? '今日啲嘢已經做晒' : '今日啲嘢未做晒……', value: 'insist' },
     ], 'me');
-    if (v === 'neg' && allDone && st.trust >= 50) { await ui.say('wong', '……OK，聽日下晝。'); addTask('late', C.at(4, 15 * 60)); setT(C.at(3, 18 * 60 + 10)); }
-    else if (v === 'jason' && st.trust >= 60) { await ui.lines([['wong', '都啱，Jason 得閒。'], ['sys', '你走得甩。Jason 望住你嘅眼神，有啲唔妥。']]); setT(C.at(3, 18 * 60 + 5)); st.flags.jasonRival = true; rel('jasonRel',-10); }
+    if (v === 'neg' && allDone && st.trust >= R.negotiationThreshold(st,50)) { await ui.say('wong', '……OK，聽日下晝。'); addTask('late', C.at(4, 15 * 60)); setT(C.at(3, 18 * 60 + 10)); }
+    else if (v === 'jason' && st.trust >= R.negotiationThreshold(st,60)) { await ui.lines([['wong', '都啱，Jason 得閒。'], ['sys', '你走得甩。Jason 望住你嘅眼神，有啲唔妥。']]); setT(C.at(3, 18 * 60 + 5)); st.flags.jasonRival = true; rel('jasonRel',-10); }
     else if (v === 'insist' && allDone) { await ui.say('wong', '……咁好啦。下次早啲講。'); change([['trust', -4, 'Boss 信任']]); setT(C.at(3, 18 * 60 + 5)); }
     else if (v === 'insist') { await ui.say('wong', '你今日嘅嘢都未做完，仲講有約？'); change([['trust', -10, 'Boss 信任']]); addTask('late', C.at(4, CFG.clock.workStart)); setT(C.at(3, 18 * 60 + 5)); }
     else {
@@ -891,7 +989,7 @@
   }
 
   async function chapterEnd() {
-    const s = st.stats;
+    const s = st.stats, b=B.total(st);
     const title = s.otMinutes === 0 && s.escapes ? '準時放工之神' : s.otMinutes >= 300 ? '公司嘅免費勞工' : s.escapes ? '逃脫新手' : '辦公室生還者';
     const pending = C.openTasks(st);
     const result = st.rank===2?'連升兩級':st.rank===1?'升咗職':'保住份工';
@@ -899,6 +997,10 @@
       title: `七日結局：「${title}」`,
       body: `<div class="rating">${result}　·　${ranks[st.rank][0]}</div><ul class="sum">
           <li><span>總 OT</span><b>${C.fmtDur(s.otMinutes)}</b></li>
+          <li><span>遇到荒謬指令</span><b>${b.count} 次</b></li>
+          <li><span>化解指令</span><b>${b.avoided} 次</b></li>
+          <li><span>管理令浪費時間</span><b>${C.fmtDur(b.minutes)}</b></li>
+          <li><span>額外重做工作量</span><b>${C.fmtDur(b.rework)}</b></li>
           <li><span>遲到日數</span><b>${s.lateDays} / 7</b></li>
           <li><span>準時放工</span><b>${s.onTimeLeaves} 次</b></li>
           <li><span>逃脫 / 被捉</span><b>${s.escapes} / ${s.caught}</b></li>
@@ -950,30 +1052,78 @@
     st = null;
     OM.debug.state = null;
     ui.state = null;
-    document.body.classList.remove('in-story');
+    document.body.classList.remove('in-story','in-quick');
     document.querySelector('#toasts').replaceChildren();
     document.querySelector('#scene').dataset.name = '';
     ui.scene('title', '');
     document.body.classList.add('at-title');
     const saved = loadSave();
     const opts = [
-      { label: '新事業：由 Junior 開始', sub: '七日 RPG · 搵同事傾偈、做任務、爭升職', value: 'new' },
-      { label: '小遊戲挑戰', sub: `淨係玩小遊戲 · ${ARCADE.length} 個遊戲 · 易 / 中 / 難`, value: 'arcade' },
+      { label: '新事業：由 Junior 開始', sub: '七日 RPG · 荒謬管理令、同事、工作、爭升職', value: 'new' },
+      { label: '小遊戲挑戰', sub: `包括放工大逃亡 · ${ARCADE.length} 個遊戲 · 易 / 中 / 難`, value: 'arcade' },
+      { label: '17:55 放工挑戰', sub: '快玩 · 即刻見老細 · 唔影響事業存檔', value: 'quick' },
     ];
     if (saved && saved.day >= 1 && saved.day <= 7 && !saved.over) opts.push({ label: `繼續：由 Day ${saved.day} 朝早重新開始`, sub: '用嗰日起身嗰陣嘅狀態', value: 'cont' });
     const v = await ui.choose('放工大作戰', opts);
     document.body.classList.remove('at-title');
     OM.audio.unlock();
     if (v === 'arcade') { await arcade(); return title(); }
+    if(v==='quick'){try{await quickChallenge()}catch(e){console.error(e);await ui.card({title:'快玩出錯',body:'<p>請再試一次。</p>',button:'返主畫面'})}return title();}
     begin(v === 'cont' ? saved : C.newState());
   }
 
+  /* ---------------- short self-contained workplace challenge ---------------- */
+  async function quickChallenge(){
+    let index=0;
+    const signed=n=>n>0?'+'+n:String(n);
+    document.body.classList.add('in-quick');
+    try{
+      for(;;){
+        const run=OM.quick.create(index);
+        st=run.state;dayStart=null;
+        OM.debug.state=st;ui.init(st);
+        document.querySelector('#scene').dataset.name='';
+        ui.scene('office','17:55　仲有五分鐘放工');
+        ui.hud();
+        const first=await ui.choose('17:55　·　'+run.event.title+'｜'+run.event.quote,OM.quick.firstChoices(run),'wong');
+        const effect=OM.quick.choose(run,first);
+        if(!effect)throw Error('無效嘅管理令選擇');
+        ui.hud();ui.deltas(effect.deltas);
+        const second=await ui.choose(effect.line+'　你仲有 '+OM.quick.left(run)+' 分鐘季報要做，聽朝09:00前交。點樣收工？',OM.quick.secondChoices(run),'me');
+        const r=OM.quick.finish(run,second);
+        if(!r)throw Error('無效嘅放工選擇');
+        ui.hud();
+        await ui.card({title:'17:55 放工成績單',tone:'quick-result',body:`
+          <div class="qr-receipt">
+            <header><span>OFFICE MADNESS / QUICK SHIFT</span><b>第 ${index+1} 宗荒謬管理令</b></header>
+            <div class="qr-heading"><span>今日收工時間</span><strong>${OM.esc(r.clock)}</strong><b>${OM.esc(r.headline)}</b></div>
+            <p class="qr-incident"><small>今日老細叫你⋯⋯</small><strong>${OM.esc(r.event)}</strong><span>${OM.esc(r.outcome)}</span></p>
+            <div class="qr-metrics"><div><small>超時工作</small><b>${r.ot} 分</b></div><div><small>荒謬令用時</small><b>${r.wasted} 分</b></div><div><small>老細信任</small><b>${signed(r.trustDelta)}</b></div><div><small>精神</small><b>${signed(r.energyDelta)}</b></div></div>
+            <p class="qr-task"><b>${r.done?'✓ 季報已交':'◷ 季報未交'}</b><br>${r.done?'明早死線已完成':'仲欠 '+r.remaining+' 分鐘工作 · 聽朝 '+OM.esc(r.nextDue)+' 前交。'}</p>
+            <footer>虛構職場 · 快玩結果唔影響正式事業存檔</footer>
+          </div>`,button:'繼續'});
+        const next=await ui.choose('今日老細夠唔夠離譜？',[
+          {label:'挑戰另一個荒謬命令',sub:'共 '+OM.quick.scenarios.length+' 個情境',value:'next'},
+          {label:'再試同一關',sub:'換一個答案，睇睇後果',value:'again'},
+          {label:'返主畫面',value:'back'}
+        ]);
+        if(next==='back')return;
+        if(next==='next')index=(index+1)%OM.quick.scenarios.length;
+      }
+    }catch(e){if(!e?.abort)throw e}
+    finally{
+      document.body.classList.remove('in-quick');
+      st=null;ui.state=null;OM.debug.state=null;dayStart=null;
+    }
+  }
+
   /* ---------------- mini-games-only mode ---------------- */
-  const BUS_INTRO = '<p>喺天橋跳過 12 格，趕上 18 號巴士！<b>推住搖桿向前，再撳跳躍</b>。半空可以轉方向，睇腳底影子落地。</p><p>綠色旗仔存位，紫色台左右移，橙色台踩完會冧。跌落街由上一支旗再嚟，時間照計。</p><p class="small">電腦：WASD 或方向鍵移動，空白鍵跳。易 45 秒／中 36 秒／難 29 秒。</p>';
+  const BUS_INTRO = '<p>由街道跑上天橋，再過馬路去 18 號巴士站！<b>避開行人、工程雪糕筒，跳過水坑、路障同水渠。</b>過馬路留意紅綠燈同雙向車流。</p><p>撞到障礙物、行人或車會退返安全位置，時間照計。行人同車唔可以跳過，揀空位先衝。連續路面，唔使逐格跳。</p><p class="small">電腦：WASD 或方向鍵移動，空白鍵跳。手機：方向搖桿 + 跳躍。易 34 秒 · 中 28 秒 · 難 23 秒。</p>';
   const ARCADE = [
+    { id: 'escape', title: '放工大逃亡 · Escape the Boss', blurb: '躲避黃經理 · 18:00 打卡，再趕去 Lift', p: (d) => ({ showRoute: d < 2, keungSignal: d === 0, packed: d === 0 }), body: '<p>由自己張枱出發，避開黃經理嘅視線。<b>18:00 先可以去左上角打卡機打卡，再去右上角 Lift。</b> 未夠鐘就搵盆栽匿埋，撞正老細會被捉。</p><p>黃色扇形係黃經理視線。行得快啲可以衝，但衝刺有聲。企喺盆栽度唔郁可以匿埋，打卡要企定 0.8 秒，Lift 等 1.6 秒開門。</p><p class="small">電腦：WASD／方向鍵 + Shift；手機：搖桿 + 衝。易：路線、咳聲提示及執好袋；中：路線提示；難：冇提示。</p>' },
     { id: 'mosquito', title: '拍蚊大作戰', blurb: '撐 30 秒唔好俾蚊叮', p: (d) => ({ night: [0, 2, 3][d] }), body: '<p>蚊落咗喺塊面會出紅圈：<b>2 秒內</b>拍走佢。花腳蚊要拍兩下。拍中自己 3 次就輸。</p>' },
     { id: 'alarm', title: '鬧鐘大作戰', blurb: '搵鬧鐘，再挑戰反向停針', p: (d) => ({ blurLevel: [1, 2, 3][d], diff: d }), body: '<p>搵出響緊嘅鬧鐘，紅針入綠格就撳<b>停針</b>（空白鍵）。命中後反向，綠格會縮細。易／中／難要中 2／3／4 次。失手扣 2 秒，難度「難」仲會退一格。唔好撳貪睡。隻貓會撥走個鐘。</p>' },
-    { id: 'bus', title: '逼巴士 · 天橋障礙賽', blurb: '跳過浮台，趕上 18 號巴士', p: d => ({diff:d,leaveT:450}), body:BUS_INTRO },
+    { id: 'bus', title: '逼巴士 · 天橋障礙賽', blurb: '閃人群、跳路障、過馬路趕巴士', p: d => ({diff:d,leaveT:450}), body:BUS_INTRO },
     { id: 'quickmath', title: 'Excel 地獄：快速計數', blurb: '越答越難', p: (d) => ({ analysis: 0, target: [8, 10, 12][d] }), body: '<p>45 秒內盡量答啱。連續答啱會升級（★ → ★★★）。</p>' },
     { id: 'emails', title: 'Email 分類', blurb: '要做定刪走', p: (d) => ({ target: [11, 14, 17][d] }), body: '<p>老細、客戶、公司部門 → <b>要做</b>；廣告、中獎、可疑連結 → <b>刪走</b>。</p>' },
     { id: 'stamp', title: '蓋印大作戰', blurb: '只蓋「請批核」', p: (d) => ({ target: [8, 10, 12][d] }), body: '<p>文件行入黃色框先蓋印，<b>只蓋「請批核」</b>。越嚟越快。</p>' },
@@ -983,7 +1133,6 @@
     { id: 'meeting', title: '會議唔好瞓', blurb: '掐自己、點頭、記關鍵字', p: (d) => ({ diff: d }), body: '<p>撳「掐自己」保持清醒，但佢望住你唔好掐。佢望過嚟就「點頭」。有突擊問答。</p>' },
     { id: 'seat', title: '茶餐廳搶位', blurb: '午飯時間搶位', p: (d) => ({ diff: d }), body: '<p>見到空位即刻撳。唔好撳紙巾霸位，唔好同老細搭枱。</p>' },
     { id: 'lookbusy', title: '扮工大師', blurb: '老細行埋嚟，快啲扮工', p: (d) => ({ slacking: true, taskName: '季度報告', progressPct: 60, onTrack: true, knowsNumbers: d === 0, mayWarn: d === 0, react: [4.5, 3.6, 2.6][d] }), body: '<p>你喺度摸魚。一聽到腳步聲就轉去 Excel，打幾個數，然後答黃經理。</p>' },
-    { id: 'escape', title: '放工大逃亡', blurb: '避開黃經理，18:00 打卡走人', p: (d) => ({ showRoute: d < 2, keungSignal: d === 0, packed: d === 0 }), body: '<p>18:00 先打到卡（左上），再去 Lift（右上）。企喺盆栽唔郁就唔會俾人見到。</p>' },
   ];
   const ARC_KEY = 'office-madness-arcade-v1';
   const arcLoad = () => { try { return JSON.parse(localStorage.getItem(ARC_KEY)) || {}; } catch (e) { return {}; } };
@@ -1023,7 +1172,7 @@
   }
 
   function begin(state) {
-    OM.career.init(state);R.init(state);
+    OM.career.init(state);R.init(state);B.init(state);P.init(state);O.init(state);
     st = state; dayStart = null;
     OM.debug.state = st;
     ui.state = st;
@@ -1061,12 +1210,30 @@
     oldFocus?.focus({preventScroll:true});
     OM.audio.pause(false);
   }
+  function openAudioSettings() {
+    if(!menu().hidden)return;
+    const a=OM.audio.settings;
+    modal(`<h2>音量設定 · AUDIO</h2><div class="audio-mixer">
+      <p>背景音樂與遊戲音效可獨立調校。設定會保留至下次開啟遊戲。</p>
+      <label for="music-volume"><b>背景音樂 BGM</b><output id="music-value">${Math.round(a.music*100)}%</output></label>
+      <input type="range" min="0" max="100" value="${Math.round(a.music*100)}" id="music-volume" aria-label="背景音樂音量">
+      <label for="effect-volume"><b>遊戲音效 SFX</b><output id="effect-value">${Math.round(a.effects*100)}%</output></label>
+      <input type="range" min="0" max="100" value="${Math.round(a.effects*100)}" id="effect-volume" aria-label="遊戲音效音量">
+      <p class="small">音樂只喺你開始互動後播放。靜音按鈕會同時關閉音樂及音效。</p>
+      <button class="btn primary" id="audio-close">完成 · 返回</button>
+      </div>`);
+    const bind=(id,key,out)=>{const x=document.getElementById(id);x.addEventListener('input',()=>{OM.audio.setVolume(key,Number(x.value)/100);document.getElementById(out).textContent=x.value+'%';});};
+    bind('music-volume','music','music-value');
+    bind('effect-volume','effects','effect-value');
+    document.getElementById('audio-close').onclick=closeMenu;
+  }
   function openMenu() {
     const arcadeMode = document.body.classList.contains('in-arcade');
+    const quickMode = document.body.classList.contains('in-quick');
     if (!st && !arcadeMode) return;
     modal(`<h2>暫停</h2><div class="opts">
       <button class="opt" data-a="close"><span class="l">繼續玩</span></button>
-      ${arcadeMode?'':`
+      ${quickMode?`<button class="opt" data-a="title"><span class="l">離開快玩<small>唔影響事業存檔</small></span></button>`:arcadeMode?'':`
         <button class="opt" data-a="day"><span class="l">重新開始今日<small>${dayStart ? '返去 Day '+dayStart.day+' 朝早 07:00' : '由頭開始'}</small></span></button>
         <button class="opt" data-a="new"><span class="l">新遊戲<small>由入職前夜開始</small></span></button>
         <button class="opt" data-a="title"><span class="l">離開，返主畫面<small>${dayStart?'可以之後「繼續」今日':'第一朝起身先會存檔'}</small></span></button>`}
@@ -1077,33 +1244,46 @@
     });
   }
   function showCareer(scroll=0){
-    if(!st||document.body.classList.contains('in-arcade'))return;
+    if(!st||document.body.classList.contains('in-arcade')||document.body.classList.contains('in-quick'))return;
     R.init(st);
-    const progress=st.rpg.xp%100, points=R.points(st), buffs=R.effects(st);
-    const traits=R.SKILLS.map(({key,name,english,note})=>{
-      const n=R.value(st,key);
-      return `<div class="attribute"><div><b>${name} <small>${english}</small></b><strong>${n}</strong></div>
-      <div class="skillbar"><i style="width:${n}%"></i></div><p>${buffs[key]||note}</p>
+    P.init(st);O.init(st);
+    const progress=st.rpg.xp%100, points=R.points(st), buffs=R.effects(st), b=B.total(st), politics=O.total(st);
+    const renderSkills=skills=>skills.map(({key,name,english,note})=>{
+      const n=R.value(st,key),eff=P.effective(st,key);
+      return `<div class="attribute"><div><b>${name} <small>${english}</small></b><strong>${eff}${eff>n?`<small class="gear-bonus">${n} +${eff-n}</small>`:''}</strong></div>
+      <div class="skillbar"><i style="width:${eff}%"></i></div><p>${buffs[key]||note}</p>
       <button class="train" data-skill="${key}" ${points<1||n>=100?'disabled':''} aria-label="提升${name}">+${Math.min(5,100-n)}　加點</button></div>`;
     }).join('');
     const upgrades=[st.upgrades?.smartAlarm?'智能鬧鐘 ✓':'普通鬧鐘',
         '蚊怕水 × '+(st.upgrades?.repellentNights||0)].join('　·　');
+    const gear=P.ITEMS.filter(i=>P.owned(st,i.id)).map(i=>`<div class="gear-card ${P.equipped(st,i.id)?'gear-on':''}"><b>${OM.esc(i.name)} ${P.equipped(st,i.id)?'✓':''}</b><small>${OM.esc(gearDetails(i))}</small><small>${OM.esc(i.description)}</small><div class="gear-actions"><button class="btn" ${P.equipped(st,i.id)?`data-unequip="${i.slot}"`:`data-equip="${i.id}"`}>${P.equipped(st,i.id)?'卸下':'裝備'}</button></div></div>`).join('');
+    const missions=P.MISSIONS.map(m=>{const today=P.today(st).results.find(r=>r.id===m.id);return `<div class="mission-row"><div><b>${OM.esc(m.name)}</b><small> ${P.duration(st,m)} 分鐘 · $${P.reward(st,m)} · ${m.xp} XP${m.minSkill?' · '+(R.SKILLS.find(a=>a.key===m.minSkill[0])?.name||m.minSkill[0])+' ≥ '+m.minSkill[1]:''}</small></div><span class="mission-rate">${today?(today.success?'✓ 成功':'✕ 失敗'):P.chance(st,m.id)+'%'}</span></div>`}).join('');
+    const npcs=Object.entries(O.profiles).map(([id,n])=>{const r=O.routine(st,id);return `<div class="npc-card"><b>${OM.pixel.bust(id)} ${n.name} · ${n.role}</b><small>${n.agenda}</small><small>而家：${r.label} · ${r.attitude}</small></div>`}).join('');
     modal(`<div class="status-header"><div><small>CHARACTER STATUS</small><h2>角色狀態 · ${st.day?"Day "+st.day+"/7":"入職前夜"}</h2></div><button type="button" class="status-close" aria-label="關閉狀態">✕</button></div>
       <div class="level-card"><div><strong>Lv. ${R.level(st)}</strong><span>${st.rpg.xp} 累積 XP</span></div><div class="xpbar"><i style="width:${progress}%"></i></div>
       <div><small>${progress}/100 XP · 下一級</small><b>可分配 ${points} 點</b></div></div>
       <div class="status-vitals"><div><small>精神 / ENERGY</small><b>${st.energy}/100</b></div><div><small>睡眠 / SLEEP</small><b>${st.sleepScore}/100</b></div><div><small>現金 / CASH</small><b>$${Number(st.money).toLocaleString('en-US')}</b></div><div><small>老細信任 / TRUST</small><b>${st.trust}/100</b></div><div><small>警告 / WARNINGS</small><b>${st.warnings}/3</b></div><div><small>超時 / OT</small><b>${Math.round(st.stats.otMinutes/60*10)/10}h</b></div></div>
       <h3>能力值 · ATTRIBUTES</h3><p class="small">每 100 XP 升一級，獲 2 點。1 點提升 5 能力值（最高 100）。選項顯示基本效果，訓練加成另計。</p>
-      <div class="attributes">${traits}</div>
+      <div class="attributes">${renderSkills(R.SKILLS.filter(a=>!a.specialist))}</div>
+      <h3>專業技能 · SPECIALIZATIONS</h3><p class="small">訓練用同一批技能點。揀主攻路線：IT 專家、團隊領袖、談判高手、效率派或準時放工達人。</p><div class="attributes">${renderSkills(R.SKILLS.filter(a=>a.specialist))}</div>
       <h3>職涯與人際 · CAREER</h3>${sheet(st)}
       <p class="small">評核：準時交嘢 40 · 信任 20 · 準時返工 15 · 人緣 12 · 專案 13。每次警告扣 10，逾期扣 2。兩次警告暫停升職。</p>
       <div class="status-vitals"><div><small>準時交件</small><b>${st.stats.tasksOnTime}</b></div><div><small>逾期交件</small><b>${st.stats.tasksLate}</b></div><div><small>遲到天數</small><b>${st.stats.lateDays}</b></div><div><small>準時放工</small><b>${st.stats.onTimeLeaves}</b></div></div>
-      <h3>物品 · EQUIPMENT</h3><p class="small">${upgrades}</p>
+      <h3>荒謬管理令 · BOSS MADNESS</h3><div class="status-vitals"><div><small>指令</small><b>${b.count}</b></div><div><small>化解</small><b>${b.avoided}</b></div><div><small>浪費時間</small><b>${C.fmtDur(b.minutes)}</b></div><div><small>額外重做</small><b>${C.fmtDur(b.rework)}</b></div></div>
+      <h3>物品 · EQUIPMENT</h3><p class="small">${upgrades} · 工作效率加成 +${Math.round((R.workMultiplier(st)-1)*100)}%</p>
+      <p class="small">到辦公室自由行動或晚上網購，購買衣服、電腦及配件。每類同時可裝備一件，已買裝備可以免費切換。</p><div class="gear-grid">${gear||'<div class="gear-card"><small>未有裝備，去商店睇吓！</small></div>'}</div>
+      <h3>額外任務 · MISSIONS</h3><p class="small">辦公室任務板可接任務。成功率隨能力／裝備變化，完成賺現金、XP 及人際好感。今日嘗試 ${P.today(st).results.length}/2。</p>${missions}
+      <h3>辦公室政治 · OFFICE POLITICS</h3><div class="status-vitals"><div><small>事件</small><b>${politics.count}</b></div><div><small>功勞</small><b>${politics.credits}</b></div><div><small>被搶功</small><b>${politics.stolen}</b></div><div><small>同事支援</small><b>${politics.support}</b></div><div><small>政治耗時</small><b>${politics.minutes}m</b></div><div><small>Jason 邀功</small><b>${politics.rivalScore}</b></div></div><div class="npc-grid">${npcs}</div>
       <h3>待辦工作 · QUESTS</h3>${ui.tasksPanel()}
       <p class="small">每天早上建立存檔；重新開始今日會回到朝早狀態（包括技能與 XP）。</p>
       <button class="btn primary" id="tp-close">繼續玩</button>`);
     const card=menu().querySelector('.card');card.classList.add('rpg-status');card.scrollTop=scroll;
     menu().querySelector('#tp-close').onclick=closeMenu;
     menu().querySelector('.status-close').onclick=closeMenu;
+    menu().querySelectorAll('[data-equip],[data-unequip]').forEach(btn=>btn.onclick=()=>{
+      const r=btn.dataset.equip?P.equip(st,btn.dataset.equip):P.unequip(st,btn.dataset.unequip);
+      if(r.ok){const y=card.scrollTop;ui.hud();showCareer(y);}
+    });
     menu().querySelectorAll('[data-skill]').forEach(btn=>btn.onclick=()=>{
       if(R.train(st,btn.dataset.skill)){const y=card.scrollTop;ui.hud();showCareer(y);}
     });
@@ -1114,7 +1294,13 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     ui.fitHud();
-    document.querySelector('#mute').onclick = (e) => { const m = OM.audio.toggleMute(); e.currentTarget.textContent = m ? '開聲' : '靜音'; e.currentTarget.setAttribute('aria-pressed', m); };
+    const paintMute=()=>{const e=document.querySelector('#mute'),m=OM.audio.muted;e.textContent=m?'開聲':'靜音';e.setAttribute('aria-pressed',String(m));};
+    paintMute();
+    document.querySelector('#mute').onclick = () => { OM.audio.toggleMute(); paintMute(); };
+    document.querySelector('#audio-settings').onclick = openAudioSettings;
+    // Real gestures unlock audio on browsers (especially mobile Safari).
+    document.addEventListener('click',e=>{if(e.isTrusted) OM.audio.unlock();},true);
+    document.addEventListener('keydown',e=>{if(e.isTrusted) OM.audio.unlock();},true);
     document.querySelector('#hud-tasks').onclick = ()=>showCareer();
     document.querySelector('#skipwalk').onclick=OM.world.complete;
     document.querySelector('#dlg').addEventListener('click',e=>{
@@ -1134,10 +1320,11 @@
         if(!e.repeat) menu().hidden ? openMenu() : closeMenu();
       } else if(!menu().hidden) {
         e.stopImmediatePropagation();
-        if(e.key!=='Tab' && !(menu().contains(e.target) && e.target.tagName==='BUTTON')) e.preventDefault();
+        if(e.key!=='Tab' && !(menu().contains(e.target) && ['BUTTON','INPUT'].includes(e.target.tagName))) e.preventDefault();
       }
     },true);
     document.addEventListener('visibilitychange',()=>{
+      OM.audio.setHidden(document.hidden);
       if(document.hidden && menu().hidden && document.querySelector('#overlay').dataset.game==='1') openMenu();
     });
     title();

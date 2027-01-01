@@ -1,6 +1,6 @@
-# 放工大作戰 · Office Madness — RPG Edition v0.6.1
+# 放工大作戰 · Office Madness — RPG Edition v0.6.8
 
-Open `docs/index.html` in a modern browser. This is a seven-workday Cantonese office comedy with 20 standalone Arcade challenges. All game code, illustrations and synthesized sound effects are embedded. Google Fonts are optional.
+Open `docs/index.html` on GitHub Pages or use the self-contained downloadable `dist/index.html` on a local modern browser. This is a seven-workday Cantonese office comedy with 20 standalone Arcade challenges. All game code, illustrations and synthesized sound effects are embedded. The original background recording is embedded in the offline build and streamed only after a player gesture in the Pages build. Google Fonts are optional.
 
 ## RPG Edition
 - The seven-day career is playable as a walkable pixel-art office, with interactive desks, autonomous coworkers, pantry, home, outdoor and meeting scenes. Use WASD or arrow keys, click/tap the floor, or use the mobile direction pad. Press E or tap the interaction button near a colleague/object. Direct action shortcuts also move the character to the action.
@@ -8,7 +8,7 @@ Open `docs/index.html` in a modern browser. This is a seven-workday Cantonese of
 - Skills have in-game effects: Analysis & Focus improve work efficiency; Analysis 30 unlocks the existing hints; Communication increases positive relationship gains; Stamina reduces work energy cost; Composure increases the boss-check reaction window. Earn XP from completed tasks, successful work/office mini-games, meetings with colleagues, case wins, courses and escape. Repeated activities have daily limits, and arcade games do not grant career XP.
 - Optional 45-minute focus sprints and the once-daily pantry break create meaningful time management choices. Dialogue and choices remain in the original Cantonese comedy style; Desktop has a large side-by-side map and dialogue panel, mobile keeps the portrait layout.
 - Local save migration preserves existing character data and relationships. Morning checkpoints remain the save boundary; reloading/restarting a day returns XP and attributes to that morning, together with other progress.
-- This is a separate preview branch/copy; the live GitHub Pages version and original local work have not been overwritten.
+- Career saves and arcade records retain their original keys. Audio preferences use a separate key.
 
 ## Play
 
@@ -45,7 +45,7 @@ Days 4 and 7 each allow one step up. Analyst requires 70 points and Senior Analy
 
 ## Development
 
-Edit `src/`, run `python3 build.py`, then copy `dist/index.html` to `docs/index.html` for a Pages deployment. The archive includes a ready-to-play docs build. Publishing is separate.
+Edit `src/`, then run `python3 build.py` to build both `dist/index.html` (offline, embedded audio) and `docs/index.html` (Pages, relative audio asset). The original music file is `docs/audio/office-bgm.mp3`; keep that file alongside the Pages build. Publishing is separate.
 
 - `src/main.js` contains the story flow, case choices, payouts, menu and arcade.
 - `src/career.js` contains ratings, relationships and checkpoint migration.
@@ -63,3 +63,36 @@ python3 tests/e2e.py test_alternate test_touch
 ```
 
 Career tests script choices and supply mini-game outcomes. Case game tests use browser controls. Touch tests use phone emulation. The alternate route starts with a constructed Day 4 checkpoint. The v05 logs cover these selected checks. Earlier logs are historical.
+
+## Boss Madness (0.6.2 preview)
+
+12 original management directives; introductory paperless-office order plus a seeded non-repeating daily pool. Three responses: practical clarification, costly compliance, or a skill-gated workaround. Time, boss trust, energy, coworker relationships, and unfinished task workload change; the daily report, status and week-end results record the cost. Older morning saves migrate without changing money, relationships, rank or tasks.
+
+## Rush-hour commute (0.6.3 preview)
+
+Continuous 96m street–skybridge–crosswalk–bus stop route, physical construction barriers and cones, drainage channels, puddles, animated pedestrians and two lanes of traffic. Jump genuinely clears low obstacles; sidestep pedestrians and stop for a clear crossing. Four safe-position checkpoints, timer and collision penalties. Keyboard and simultaneous touch movement/jump.
+
+## 17:55 Quick Challenge (0.6.4 preview)
+
+An isolated title-screen path straight into an absurd directive, with 12 scenarios, real choice and clock effects, a choice about work still due tomorrow, result receipt, and replay. No career or arcade save reads/writes in the mode.
+
+## Office Politics & RPG shop (0.6.5 preview)
+- Seven gear items across clothes, laptop and accessory slots. Purchases use career cash; equip/unequip is free. Clothes change the character sprite and Charisma; laptops increase real task efficiency; accessories improve attributes.
+- Six extra missions (two attempts per day), displayed chances based on effective attributes; success pays money and XP, alters relationships/trust/merit. Failure still consumes time and energy.
+- Four office personalities with differing routines and agendas; twelve political encounters (one/day from day 2), relationship/attribute-dependent decisions, changes to actual work hours and review-relevant merit.
+- Status shows six attributes, base + equipment bonus, owned items, mission odds, and colleague agendas. Existing morning saves migrate; quick and arcade remain separate.
+- Quick and arcade modes remain separate from career saves.
+
+## Specialist skills (0.6.6 preview)
+Five additional trainable skills: IT (technical task chances and mini-game time), Leadership (co-worker task assistance and team mission unlock), Negotiation (mission pay and boss trust thresholds), Time Management (shorter missions/ordinary desk visits), Stealth (slower detection in the escape mini-game). Gear contributes to specialist stats; training uses the shared XP points. Existing saves start new skills at 20, no bonus. Two specialist missions unlock at skill 30.
+
+## Escape the Boss arcade entry (0.6.7 preview)
+The existing stealth escape mini-game is now featured first under Mini-game Challenge instead of buried at the end of the 20-game list. Bilingual name and full controls, same three difficulty settings and existing star records. No change to career story or save keys.
+
+
+## Audio pass (0.6.8)
+Original Gemini/Lyria instrumental background recording, edited into a looping, level-matched game asset. On the first deliberate interaction the music starts, then loops; master mute, independent music and effects volume sliders and page-local preference persistence. Paused play and hidden tabs silence both music and effects. The browser version fetches the recording on demand. The single-file download includes it, so it also works offline.
+
+Procedural, non-recorded effects model key switches, rubber stamp impacts, coffee pouring, footsteps, warning coughs, phone alarm, mosquito buzz, jump/impact, boss detection and the office punch clock. Distinct feedback with compression to avoid overwhelming the soundtrack. No gameplay, progression, or save schema changes beyond the already-tested v0.6.7 features.
+
+Audio verification: `CHROME_CHANNEL=chrome python3 tests/audio_ui.py`; all existing Node suites and the escape, specialist, quick, progression browser regression checks also run before release.

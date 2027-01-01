@@ -128,7 +128,7 @@
       bo.state = 'investigate'; bo.target = { x: Math.floor(p.x), y: Math.floor(p.y) }; routeTo(sim, bo.target.x, bo.target.y); bo.investT = 2; bo.mark = '?';
     }
     if (seen) {
-      sim.meter += dt * (1.2 + 2.2 * (1 - dist / RANGE)) * (sprint ? 1.5 : 1);
+      sim.meter += dt * (1.2 + 2.2 * (1 - dist / RANGE)) * (sprint ? 1.5 : 1) * Math.max(.65,Math.min(1,sim.opts.stealthMultiplier??1));
       if (sim.meter > 0.35 && bo.state !== 'suspicious') { bo.state = 'suspicious'; bo.path = []; bo.mark = '?'; }
       if (bo.state === 'suspicious') { bo.a += Math.max(-4 * dt, Math.min(4 * dt, angDiff(Math.atan2(p.y - bo.y, p.x - bo.x), bo.a))); bo.target = { x: Math.floor(p.x), y: Math.floor(p.y) }; }
     } else {
@@ -183,7 +183,7 @@
         <div class="ectl"><div class="joy" id="e-joy"><i></i></div><button class="btn sprint" id="e-sprint">衝<small>（有聲）</small></button></div></div>`;
       const view = OM.g.fitCanvas(host.querySelector('#e-stage'), CW, CH);
       const ctx = view.ctx;
-      const sim = createSim({ packed: params.packed, timeScale: params.timeScale });
+      const sim = createSim({ packed: params.packed, timeScale: params.timeScale, stealthMultiplier: params.stealthMultiplier });
       OM.debug.escape = sim;
       const input = { dx: 0, dy: 0, sprint: false };
       const keys = new Set();
@@ -212,7 +212,7 @@
       st_ext();
       function st_ext() { sim.drive = (v) => Object.assign(input, v); sim.manual = false; }
 
-      let coughCd = 0, cough = 0, lastMsg = '';
+      let coughCd = 0, cough = 0, lastMsg = '', footCd=0, wasSuspicious=false;
       function update(dt) {
         if (!sim.manual) {
           input.dx = jv.x + (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
@@ -220,7 +220,16 @@
           input.sprint = sprintBtn || keys.has('shift');
         }
         sim.msg = '';
+        const px=sim.player.x,py=sim.player.y,hadPunched=sim.punched;
         step(sim, dt, input);
+        if(sim.punched&&!hadPunched)OM.audio.punch();
+        const suspicious=sim.boss.state==='suspicious';
+        if(suspicious&&!wasSuspicious)OM.audio.warning();
+        wasSuspicious=suspicious;
+        footCd-=dt;
+        if(footCd<=0&&Math.hypot(sim.player.x-px,sim.player.y-py)>.015){
+          OM.audio.step((sim.player.x/(W-1))*1.2-.6,input.sprint ? .24 : .13);footCd=input.sprint ? .22 : .38;
+        }
         const d = Math.hypot(sim.player.x - sim.boss.x, sim.player.y - sim.boss.y);
         coughCd -= dt; cough -= dt;
         if (params.keungSignal && d < 4.5 && coughCd <= 0 && sim.boss.state !== 'suspicious') { coughCd = 4; cough = 1.2; OM.audio.cough(); }

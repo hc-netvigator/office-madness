@@ -472,7 +472,7 @@ body.at-title #dlg .opt:first-child{background:#ffcf65}
 body.at-title #dlg .opt:first-child .k{background:#36233c;color:#ffcf65}
 body.at-title #dlg:after{display:none}
 body.at-title #dlg .opts{margin-top:0;gap:9px}
-body.at-title #hud:before,body.in-arcade #hud:before{content:'OFFICE MADNESS　/　RPG 0.6.1';font-size:13px}
+body.at-title #hud:before,body.in-arcade #hud:before{content:'OFFICE MADNESS　/　RPG 0.6.8';font-size:13px}
 body.in-arcade #dlg{flex:1;max-height:none;margin-bottom:12px}
 body.in-arcade #dlg .line.ask p{font-size:20px}
 .transcript p{background:#fff2d3;padding:9px 12px;border-left:3px solid #92548c;border-radius:4px}
@@ -553,3 +553,86 @@ body.in-story #stage:has(.map.free) #caption{background:#32243e;color:#ffda83}
  .interact-key{min-height:38px!important;font-size:14px!important}
  .rpg-status{max-width:760px}.attributes{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Quick challenge: highlight a short playable hook and show a screenshot-ready receipt. */
+body.at-title #dlg .opts .opt:nth-child(3){background:#efd7f4;border:2px solid #9863a0;box-shadow:0 3px #82568b}
+body.at-title #dlg .opts .opt:nth-child(3) .k{background:#85559a;color:white}
+body.in-quick #hud-tasks,body.in-quick #week{display:none}
+body.in-quick #dlg .line.ask p{font-size:clamp(16px,3.8vw,21px);line-height:1.5}
+body.in-quick #dlg .opts .opt{min-height:55px}
+.quick-result{max-width:465px;background:#fff3d4!important;padding:clamp(12px,2.4vw,20px);border:3px solid #3c2a40!important}
+.quick-result h2{text-align:center;font-size:24px}
+.qr-receipt{border:2px solid #49324a;background:#fff9e8;padding:13px;border-radius:8px;color:#3d2c42}
+.qr-receipt header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:10px;border-bottom:1px dashed #b49a90;padding-bottom:7px}
+.qr-receipt header span{font:700 10px monospace;letter-spacing:.5px;color:#855e79}
+.qr-receipt header b{font-size:10px}
+.qr-heading{display:grid;text-align:center;gap:2px;padding:10px 0;background:#f7d88d;margin:10px 0;border:2px solid #a06d57;border-radius:6px}
+.qr-heading span{font-size:12px}.qr-heading strong{font:700 clamp(42px,12vw,65px)/1 "Chakra Petch",monospace;color:#38283e;letter-spacing:2px}
+.qr-heading b{font-size:20px;color:#773e58}
+.qr-incident{display:grid;gap:3px;padding:8px;background:#f0e1ed;border-left:4px solid #a86e9e;margin:0}
+.qr-incident small{color:#825b78;font-size:11px}.qr-incident strong{font-size:15px}.qr-incident span{font-size:13px;line-height:1.45}
+.qr-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.qr-metrics div{background:#f7e7c0;border:1px solid #caaa80;border-radius:5px;padding:7px 3px;text-align:center;display:grid;gap:3px}
+.qr-metrics small{font-size:10px;color:#7c675d;white-space:nowrap}.qr-metrics b{font:700 18px "Chakra Petch",monospace}
+.qr-task{font-size:13px;line-height:1.4;border-top:1px dashed #b49a90;margin:0;padding-top:7px}
+.qr-receipt footer{text-align:center;color:#8b6d79;font-size:10px;margin-top:8px}
+@media(max-height:690px){.qr-receipt{padding:9px}.qr-heading{padding:6px 0;margin:6px 0}.qr-heading strong{font-size:43px}.qr-metrics{margin:6px 0}.quick-result h2{font-size:20px}}
+@media(min-width:680px) and (max-height:500px){
+  body.in-quick #app{max-width:960px}
+  body.in-quick #app:not(:has(#overlay:not([hidden]))){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud hud" "field dialog" "field journal"}
+  body.in-quick #app:not(:has(#overlay:not([hidden]))) #hud{grid-area:hud}
+  body.in-quick #app:not(:has(#overlay:not([hidden]))) #stage{grid-area:field;min-height:0;max-height:none}
+  body.in-quick #app:not(:has(#overlay:not([hidden]))) #dlg{grid-area:dialog;min-height:0;max-height:none;margin:5px;padding:8px}
+  body.in-quick #app:not(:has(#overlay:not([hidden]))) #journal{grid-area:journal;padding:3px 10px}
+  body.in-quick #dlg .line.ask p{font-size:14px;line-height:1.35}
+  body.in-quick #dlg .opts .opt{min-height:40px;padding:6px}
+  body.in-quick #overlay{padding:5px}
+  .quick-result{max-width:790px;padding:7px 10px}
+  .quick-result h2{margin:0 0 5px;font-size:18px}
+  .quick-result .qr-receipt{display:grid;grid-template-columns:1fr 1.1fr;gap:5px 10px;padding:7px}
+  .qr-receipt header,.qr-receipt footer{grid-column:1/-1;padding:2px 0;margin:0}
+  .qr-heading,.qr-incident,.qr-metrics,.qr-task{margin:0!important;align-content:center}
+  .qr-heading{padding:3px}.qr-heading strong{font-size:36px}.qr-heading b{font-size:15px}
+  .qr-incident{padding:5px}
+  .qr-metrics div{padding:3px 1px}.qr-metrics b{font-size:15px}
+  .qr-task{border-top:0;padding:0;font-size:12px}
+  .quick-result #card-ok{margin:5px 0 0;padding:6px;min-height:32px;height:auto}
+}
+
+/* Progression and office politics cards. */
+.gear-grid,.npc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.gear-card,.npc-card{background:#fffaf0;border:1px solid #be9c7b;border-radius:7px;padding:9px;min-width:0;overflow-wrap:anywhere}
+.gear-card b,.npc-card b{display:block;color:#3b5063;font-size:14px}
+.gear-card small,.npc-card small{display:block;color:#785d53;font-size:12px;line-height:1.35}
+.gear-card .gear-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.gear-card button{font-size:12px;min-height:32px;padding:4px 8px;border-radius:4px}
+.gear-on{border-color:#388d74;box-shadow:inset 3px 0 #388d74}
+.attribute .gear-bonus{font-size:11px;color:#29795b;display:block;text-align:right}
+.mission-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px;border-bottom:1px solid #d8b78f;align-items:center}
+.mission-row small{display:block;line-height:1.35;color:#765752}
+.mission-rate{font:700 17px monospace;color:#387d76}
+@media(max-width:365px){.gear-grid,.npc-grid{grid-template-columns:1fr}}
+
+.npc-card img{width:29px;height:31px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
+
+body.in-arcade #dlg .opts .opt:nth-child(2){background:#efd7f4;border-color:#9863a0;box-shadow:0 3px #82568b}
+body.in-arcade #dlg .opts .opt:nth-child(2) .k{background:#85559a;color:white}
+/* In short landscape view, use horizontal space rather than sacrificing the escape map to stacked controls. */
+@media (orientation:landscape) and (max-height:540px){
+ #app:has(#game-root[data-game="escape"]){max-width:min(100%,900px)}
+ #game-root[data-game="escape"] .esc{position:relative}
+ #game-root[data-game="escape"] .eshead{padding:4px 10px;min-height:32px}
+ #game-root[data-game="escape"] .eshead b{font-size:20px}
+ #game-root[data-game="escape"] .ectl{position:absolute;inset:35px 12px 0;pointer-events:none;padding:0 10px;align-items:center}
+ #game-root[data-game="escape"] .ectl>*{pointer-events:auto}
+ #game-root[data-game="escape"] .joy{width:100px;height:100px}
+ #game-root[data-game="escape"] .sprint{width:80px;height:80px}
+ #game-root[data-game="escape"] #e-stage{min-height:0}
+}
+
+/* Audio settings: compact and usable by touch, keyboard and screen reader. */
+.audio-mixer{display:grid;gap:12px}.audio-mixer p{margin:3px 0}
+.audio-mixer label{display:flex;align-items:center;justify-content:space-between}
+.audio-mixer output{font:700 17px "Chakra Petch",monospace;color:#71435e}
+.audio-mixer input[type=range]{width:100%;height:34px;accent-color:#9b556f;cursor:pointer}
+@media(max-width:420px){#hud .btns{gap:4px}.hbtn{padding:6px 8px}body:is(.at-title,.in-arcade) #hud:before{font-size:11px}}

@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     check('desktop wide field and dialogue side-by-side',p.locator('#stage').bounding_box()['x']<p.locator('#dlg').bounding_box()['x'])
     initial=p.evaluate("({x:OM.world.actors.me.x,t:OM.main.state.t})")
     p.keyboard.press('i');p.wait_for_selector('.rpg-status')
-    check('status shows five actual attributes',p.locator('.attribute').count()==5)
+    check('status shows eleven actual attributes',p.locator('.attribute').count()==11)
     check('status lists quests, relations, sleep, money and XP',all(x in p.inner_text('.rpg-status') for x in ['SLEEP','CASH','XP','QUESTS','CAREER']))
     p.locator('.status-close').click()
     check('status pauses and preserves game clock',p.evaluate('OM.main.state.t')==initial['t'])

@@ -1,0 +1,60 @@
+---- tests/escape_arcade_ui.py
+PASS exactly one escape and all 20 games remain
+PASS escape is first featured game, explicitly named Escape the Boss
+PASS escape visible without scrolling
+PASS prior score preserved
+PASS clear punchout and lift instructions
+PASS real WASD moves player
+PASS quit returns directly to arcade, preserves prior score
+PASS portrait arcade first escape card fits and visible
+PASS joystick control moves player
+PASS landscape map uses available height
+PASS landscape game has accessible joystick and sprint
+PASS career save byte-identical and no runtime errors
+---- tests/specialist_ui.py
+PASS 11 trainable attributes grouped in status
+PASS legacy save initializes every specialist at 20
+PASS ten clicks consume ten real points and train specialists
+PASS training leaves clock paused and upgrades payout/chance
+PASS specializations mobile fits
+PASS active leadership delegates real work and costs 15 minutes and 2 goodwill
+PASS delegation only once daily
+PASS trained IT skill extends the live printer timer
+PASS skill 30 opens both new specialist missions
+PASS mission executes shortened duration in actual game
+PASS no runtime errors
+---- tests/quick_ui.py
+PASS title preserves career, arcade, and continue alongside quick mode
+PASS from title meaningful choice in under 15 seconds
+PASS starts 17:55 and three choices visible
+PASS actual first decision result 18:00 / 15m still due
+PASS results within 60 seconds under scripted user input
+PASS second play is different: 18:35, overtime 35, completed report
+PASS next scenario works
+PASS leave quick mode: career and arcade keys byte identical
+PASS mobile receipt responsive and 18:05 outcome
+PASS landscape phone receipt no horizontal overflow
+PASS new quick-only session did not create career save or arcade key
+PASS no browser errors
+---- tests/progression_ui.py
+PASS shirt costs $240 exactly and equips
+PASS shirt improves actual charisma and client pitch chance
+PASS already equipped item cannot be charged again
+PASS laptop debits $580 and improves actual efficiency
+PASS premium laptop disabled when cash insufficient
+PASS shop costs ten game minutes only
+PASS eleven attributes and gear bonuses visible
+PASS unequip returns work multiplier to base
+PASS reequip free
+PASS mobile status fits width
+PASS landscape status fits width
+PASS mission consumes exact time, energy and records result
+PASS mission reward matches actual wallet and XP
+PASS completed mission disabled until next day
+PASS daily mission cap reached
+PASS day 2 political encounter includes three choices and odds
+PASS politics decision affects actual clock and records event
+PASS gear survives next morning checkpoint
+PASS next morning checkpoint retains gear and mission history
+PASS legacy morning save upgrades safely without changing cash or skills
+PASS no JS runtime errors

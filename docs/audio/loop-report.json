@@ -1,0 +1,18 @@
+{
+  "original": "The_Cubicle_Shuffle.mp3",
+  "original_seconds": 120.79021875,
+  "loop_seconds": 73.13,
+  "start_seconds": 17.32,
+  "end_seconds": 90.45,
+  "crossfade_seconds": 1.14,
+  "estimated_bpm": 105.26315789473684,
+  "chroma_similarity": 0.983858692540961,
+  "onset_correlation": 0.8295450057555027,
+  "rms_dbfs": -23.0,
+  "peak_dbfs": -9.409089088439941,
+  "boundary_delta": [
+    -221,
+    -78
+  ],
+  "mp3_bytes": 1464524
+}

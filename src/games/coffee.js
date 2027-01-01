@@ -66,7 +66,7 @@
         let ok = 0;
         st.attrs.forEach((a) => { if (st.picks[a.k] === st.order[a.k]) ok++; });
         const bad = st.attrs.length - ok;
-        st.correct += ok; st.wrong += bad;
+        st.correct += ok; st.wrong += bad; OM.audio.pour();
         if (!bad) { st.perfect++; OM.audio.good(); }
         else OM.audio.bad();
         const miss = st.attrs.find((a) => st.picks[a.k] !== st.order[a.k]);

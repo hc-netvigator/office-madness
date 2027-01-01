@@ -75,7 +75,7 @@
       const area=$('#scene').dataset.name;
       const roomName={office:'宏圖偉業　12/F',bedroom:'睡房',home:'屋企',street:'巴士站',diner:'金記茶餐廳',pantry:'茶水間',lift:'升降機大堂',meeting:'會議室',roof:'天台'};
       if(roomName[area])$('#caption').textContent=roomName[area];
-      $('#hud-day').textContent = s.day ? `Day ${s.day}` : '入職前夜';
+      $('#hud-day').textContent = document.body.classList.contains('in-quick')?'快玩 · 17:55':s.day ? `Day ${s.day}` : '入職前夜';
       $('#hud-clock').textContent = C.fmt(s.t);
       $('#hud-energy i').style.width = s.energy + '%';
       $('#hud-energy').dataset.low = s.energy < OM.CONFIG.work.lowEnergy ? '1' : '';
@@ -170,7 +170,7 @@
         if(opts.some(o=>o.optional)){
           const more=document.createElement('details');
           more.className='sidequests';
-          more.innerHTML='<summary>自由行動 · 同事、影印機、休息</summary>';
+          more.innerHTML='<summary>自由行動 · 同事、購物、休息</summary>';
           $('#dlg .opts').append(more);
           $('#dlg').querySelectorAll('.opt').forEach((b,i)=>{if(opts[i].optional)more.append(b)});
           more.ontoggle=()=>{if(more.open)more.scrollIntoView({block:'nearest'})};

@@ -71,7 +71,7 @@
       }
       function type(c) {
         if (st.over || st.phase === 'question') return;
-        if (!c.textContent) { c.textContent = ri(+c.dataset.i); st.typed++; OM.audio.tone({ freq: 1200, type: 'square', dur: 0.02, vol: 0.05 }); }
+        if (!c.textContent) { c.textContent = ri(+c.dataset.i); st.typed++; OM.audio.typeKey(); }
         const tc = $('#l-typed'); if (tc) tc.textContent = Math.min(3, st.typed);
       }
       st.switchTo = (k) => { if (st.phase !== 'question' && slacking) show(k); };

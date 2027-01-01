@@ -50,7 +50,7 @@ const people={
  wong:['黃經理','#485071','#a97158','#ffe0a0'],hr:['人事部','#ca6279','#58333d','#9d524e'],
  me:['你','#498ae4','#31253b','#553c4a'],may:['May','#ad76cb','#482937','#894951'],jason:['Jason','#238797','#56313a','#9b5540'],ling:['阿 Ling','#35976f','#9d4936','#ec8246'],keung:['肥強','#e59534','#302536','#5b4053']};
 function person(id,x,y,facing=1,walk=false,portrait=false){
- const [name,shirt,hair,shine]=people[id],girl=id==='may'||id==='ling'||id==='hr',skin='#ffca93',blink=!portrait&&(Date.now()+id.length*671)%3600<110;
+ const [name,baseShirt,hair,shine]=people[id],shirt=id==='me'&&OM.ui?.state&&OM.progression?.equipped(OM.ui.state,'suit')?'#303c57':id==='me'&&OM.ui?.state&&OM.progression?.equipped(OM.ui.state,'shirt')?'#e7e7db':baseShirt,girl=id==='may'||id==='ling'||id==='hr',skin='#ffca93',blink=!portrait&&(Date.now()+id.length*671)%3600<110;
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(facing,1);
  if(!portrait){r(-9,-2,18,3,'#49264655');r(-6,-3,12,5,'#49264644')}
  let step=walk?Math.sin(Date.now()/67):0;
@@ -63,6 +63,7 @@ function person(id,x,y,facing=1,walk=false,portrait=false){
  r(-7,-24,15,9,skin);r(-5,-16,11,2,skin);r(-9,-20,2,3,'#ee9e73');
  r(-8,-27,16,4,hair);r(-8,-24,4,3,hair);r(-8,-22,2,4,hair);r(-4,-25,3,3,hair);r(5,-24,3,2,hair);
  r(-5,-28,9,1,shine);r(-7,-27,4,2,shine);r(-8,-26,2,3,shine);
+ if(id==='me'&&shirt==='#303c57'){r(-4,-13,8,8,'#47536a');r(-2,-13,4,6,'#b46a4e')}
  if(id==='wong'){r(-7,-27,14,6,skin);r(-5,-29,10,4,skin);r(-2,-13,4,6,'#d5464d')}
  if(id==='jason'){r(2,-31,5,4,hair);r(5,-32,3,2,hair)}
  if(id==='may'){r(-9,-23,4,2,'#ffca63');r(-8,-24,2,4,'#ffdf72')}

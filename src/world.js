@@ -83,7 +83,22 @@
      const p=actors.wong;
      if(p!==speaker&&p!==visit&&!p.path.length)walk(p,p.x>90?16:216,96);
    }
+   if(kind==='office'&&map()?.classList.contains('free')&&!pending&&!reduced.matches&&OM.ui.state?.day>=2&&!document.body.classList.contains('in-quick')){
+     for(const id of Object.keys(OM.politics.profiles)){
+       const p=actors[id],routine=OM.politics.routine(OM.ui.state,id);
+       if(!p||p===speaker||p===visit||p.path.length)continue;
+       const [x,y]=routine.position;
+       if(Math.hypot(x-p.x,y-p.y)>8)walk(p,x,y);
+     }
+   }
    list().forEach(p=>move(p,dt));
+   if(kind==='office'&&map()?.classList.contains('free')){
+     for(const pin of $('.markers').children){
+       const p=actors[pin.dataset.place];if(!p||p.id==='me')continue;
+       pin.dataset.x=p.x;pin.dataset.y=p.y-14;
+       pin.style.left=p.x/2.4+'%';pin.style.top=(p.y-45)/2.38+'%';
+     }
+   }
    if(pending&&!pending.actor.path.length)complete();
    if(t-(frame.last||0)>32){paint();updateInteract();frame.last=t}
  }
@@ -186,7 +201,13 @@
    const ui=OM.ui,p=ui.pending;if(p?.type!=='choose'||!p.opts[i]||p.opts[i].disabled)return;
    const dest=p.opts[i]?.destination;
    if(!dest){ui.answer(i);return}
-   const me=actors.me;walk(me,dest.x,dest.y);
+   const me=actors.me, peer=actors[dest.key];
+   if(peer&&kind==='office'&&OM.ui.state?.day>=2&&!document.body.classList.contains('in-quick')){
+     peer.path=[];
+     const candidates=[[peer.x-24,peer.y],[peer.x+24,peer.y],[peer.x,peer.y+20],[peer.x,peer.y-20]].filter(([x,y])=>open(x,y));
+     if(candidates.length){candidates.sort((a,b)=>Math.hypot(a[0]-me.x,a[1]-me.y)-Math.hypot(b[0]-me.x,b[1]-me.y));[dest.x,dest.y]=candidates[0]}
+   }
+   walk(me,dest.x,dest.y);
    transition(me,'行去'+dest.name,()=>{
      if(actors[dest.key])face(me,actors[dest.key]);else me.d=dest.x>120?1:-1;
      if(p===ui.pending)ui.answer(i);
@@ -218,7 +239,7 @@
    let best=null;
    p.opts.forEach((o,i)=>{
      if(o.disabled||!o.destination)return;
-     const d=Math.hypot(me.x-o.destination.x,me.y-o.destination.y);
+     const peer=actors[o.destination.key];const d=peer&&kind==='office'&&OM.ui.state?.day>=2?Math.hypot(me.x-peer.x,me.y-peer.y):Math.hypot(me.x-o.destination.x,me.y-o.destination.y);
      if(d<=30&&(!best||d<best.d))best={i,d,name:o.destination.name};
    });
    return best;

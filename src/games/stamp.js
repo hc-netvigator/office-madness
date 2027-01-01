@@ -40,7 +40,7 @@
         if (st.over) return;
         const d = st.docs.filter((x) => !x.stamped && Math.abs(x.x - 50) < 10).sort((a, b) => Math.abs(a.x - 50) - Math.abs(b.x - 50))[0];
         belt.classList.remove('thump'); void belt.offsetWidth; belt.classList.add('thump');
-        OM.audio.noise({ dur: 0.08, vol: 0.4, hp: 120 });
+        OM.audio.stamp();
         if (!d) { st.combo = 0; say('蓋咗落枱度……'); return update(0); }
         d.stamped = true;
         const mark = document.createElement('span'); mark.className = 'smark'; mark.textContent = d.good ? '已批' : '?!';
